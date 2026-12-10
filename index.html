@@ -72,8 +72,15 @@ function fmtElapsed(ms) {
 }
 function notice(msg) { $("notice").innerHTML = msg ? '<div class="notice">' + msg + "</div>" : ""; }
 
+function cleanFillers(t) {
+  return t
+    .replace(/(えっと|えーと|あのー|そのー|うーん|んー|えー|あー)/g, "")
+    .replace(/^(まあ|まぁ)[、,]?\s*/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 function addSentence(text) {
-  const t = text.trim();
+  const t = cleanFillers(text);
   if (!t) return;
   state.sentences.push(t);
   state.finalText += t + "\n";
