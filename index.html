@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>講義コンパニオン（単独ページ版）</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: sans-serif; margin: 0; padding: 16px; line-height: 1.6; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  .status { font-size: 18px; margin: 8px 0; }
+  .controls { display: flex; gap: 12px; margin: 12px 0; flex-wrap: wrap; }
+  button { font-size: 20px; padding: 14px 28px; border-radius: 10px; border: 1px solid #888; cursor: pointer; }
+  #startBtn { background: #2e7d32; color: #fff; }
+  #stopBtn { background: #c62828; color: #fff; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  .layout { display: flex; gap: 16px; flex-wrap: wrap; }
+  .panel { flex: 1 1 340px; border: 1px solid #999; border-radius: 10px; padding: 12px; min-height: 200px; }
+  .panel h2 { font-size: 18px; margin: 0 0 8px; }
+  #transcript { font-size: 18px; white-space: pre-wrap; }
+  #interim { color: #888; font-size: 18px; white-space: pre-wrap; }
+  .term { border-bottom: 1px solid #ccc; padding: 6px 0; }
+  .term b { font-size: 18px; }
+  .term .reading { color: #666; font-size: 14px; }
+  .term .count { float: right; font-size: 14px; color: #666; }
+  #questions { white-space: pre-wrap; font-size: 16px; }
+  .notice { background: #fff3cd; color: #664d03; padding: 10px; border-radius: 8px; margin: 10px 0; font-size: 16px; }
+  .dl { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<h1>講義コンパニオン（単独ページ版）</h1>
+<div class="status">状態：<span id="status">停止中</span>　経過：<span id="elapsed">00:00</span></div>
+<div id="notice"></div>
+<div class="controls">
+  <button id="startBtn">録音開始</button>
+  <button id="stopBtn" disabled>停止</button>
+</div>
+<div class="layout">
+  <div class="panel">
+    <h2>文字起こし（ライブ）</h2>
+    <div id="transcript"></div>
+    <div id="interim"></div>
+  </div>
+  <div class="panel">
+    <h2>用語注釈</h2>
+    <div id="annotations"><p>まだ用語は検出されていません。</p></div>
+  </div>
+</div>
+<div class="panel" style="margin-top:16px;">
+  <h2>質問リスト（停止後に自動生成）</h2>
+  <div id="questions">まだ生成されていません。</div>
+  <div class="dl">
+    <button id="dlLog" disabled>講義ログをダウンロード</button>
+    <button id="dlAudio" disabled>録音音声をダウンロード</button>
+  </div>
+</div>
+<script>
+const GLOSSARY = [{"term": "空集合", "reading": "くうしゅうごう", "meaning": "要素を1つも含まない集合（∅ または {} と書く）。"}, {"term": "部分集合", "reading": "ぶぶんしゅうごう", "meaning": "Aの要素がすべてBにも含まれるときのA（A ⊆ B）。"}, {"term": "和集合", "reading": "わしゅうごう", "meaning": "AまたはBの少なくとも一方に属する要素全体の集合（A ∪ B）。"}, {"term": "共通部分", "reading": "きょうつうぶぶん", "meaning": "AとBの両方に共通して属する要素全体の集合（A ∩ B）。"}, {"term": "差集合", "reading": "さしゅうごう", "meaning": "Aに属しBには属さない要素全体の集合（A − B）。"}, {"term": "直積", "reading": "ちょくせき", "meaning": "Aの要素とBの要素の順序対 (x, y) 全体の集合（A × B）。"}, {"term": "べき集合", "reading": "べきしゅうごう", "meaning": "集合Aのすべての部分集合を集めた集合（2^A）。"}, {"term": "空列", "reading": "くうれつ", "meaning": "長さが0の記号列（ε で表す）。"}, {"term": "クリーネ閉包", "reading": "くりーねへいほう", "meaning": "空列εを含む、集合Aの要素からなるすべての有限列の集合（A*）。"}, {"term": "全関数", "reading": "ぜんかんすう", "meaning": "定義域のすべての入力に対して値が定まっている関数。"}, {"term": "部分関数", "reading": "ぶぶんかんすう", "meaning": "定義域の一部で値が未定義になり得る関数。"}, {"term": "2項関係", "reading": "にこうかんけい", "meaning": "集合Aの直積 A × A の部分集合として表される要素間の関係。"}, {"term": "計算モデル", "reading": "けいさんもでる", "meaning": "計算の仕組みや限界を数学的に定式化した抽象的枠組み。"}, {"term": "チューリング機械", "reading": "ちゅーりんぐきかい", "meaning": "無限テープ・テープヘッド・有限状態の制御部からなる万能な計算モデル。"}, {"term": "テープ", "reading": "てーぷ", "meaning": "記号を1マス1文字で記録でき、左右に無限に伸びる記憶媒体。"}, {"term": "テープヘッド", "reading": "てーぷへっど", "meaning": "テープ上の記号を読み書きし、左右（L/R）や静止（N）に移動する装置。"}, {"term": "制御部", "reading": "せいぎょぶ", "meaning": "有限個の状態を記憶し、次の書き換えとヘッド移動を決める中枢。"}, {"term": "状態遷移図", "reading": "じょうたいせんいず", "meaning": "状態（丸）と記号による遷移（矢印）で機械の動作を表す図。"}, {"term": "初期状態", "reading": "しょきじょうたい", "meaning": "計算や動作を開始する最初の状態（q0）。"}, {"term": "終了状態", "reading": "しゅうりょうじょうたい", "meaning": "到達すると計算完了・受理とみなされる状態（二重丸、qfin）。"}, {"term": "遷移関数", "reading": "せんいかんすう", "meaning": "現在の状態と読んだ記号から次の状態や動作を決める関数（δ）。"}, {"term": "計算状況", "reading": "けいさんじょうきょう", "meaning": "ある時刻の状態・左テープ列・ヘッド位置以降の右テープ列の3つ組。"}, {"term": "チャーチ＝チューリングの提唱", "reading": "ちゃーちちゅーりんぐのていしょう", "meaning": "チューリング機械以上の計算能力を持つ計算機構は存在しないという提唱。"}, {"term": "チューリング完全", "reading": "ちゅーりんぐかんぜん", "meaning": "任意のチューリング機械と同じ計算能力を持ち模倣できる性質。"}, {"term": "帰納的関数", "reading": "きのうてきかんすう", "meaning": "クリーネが提案した、関数の帰納的定義に基づくチューリング完全な計算モデル。"}, {"term": "ラムダ計算", "reading": "らむだけいさん", "meaning": "チャーチが提案した、関数の抽象と適用（項書換え）による計算モデル。"}, {"term": "停止性判定問題", "reading": "ていしせいはんていもんだい", "meaning": "任意のプログラムと入力が有限時間で停止するか判定する問題（計算不能）。"}, {"term": "有限オートマトン", "reading": "ゆうげんおーとまとん", "meaning": "無限テープを持たず有限個の状態遷移のみで動く計算モデル。"}, {"term": "プッシュダウンオートマトン", "reading": "ぷっしゅだうんおーとまとん", "meaning": "有限オートマトンにスタック（後入れ先出し記憶）を加えた計算モデル。"}, {"term": "決定性", "reading": "けっていせい", "meaning": "各状態・各入力記号に対して次の遷移先が高々1通りに定まる性質。"}, {"term": "非決定性", "reading": "ひけっていせい", "meaning": "同じ状態・記号から複数の遷移先があり、どれが選ばれるか一意でない性質。"}, {"term": "決定性有限オートマトン", "reading": "けっていせいゆうげんおーとまとん", "meaning": "各状態・記号の遷移先が1通りに決まる有限オートマトン。"}, {"term": "非決定性有限オートマトン", "reading": "ひけっていせいゆうげんおーとまとん", "meaning": "1つの記号で複数の遷移先や行き止まりを許す有限オートマトン。"}, {"term": "受理言語", "reading": "じゅりげんご", "meaning": "オートマトンが受理（終了状態に到達）する入力記号列全体の集合 L(A)。"}, {"term": "行程", "reading": "こうてい", "meaning": "入力列を先頭から読んだときにオートマトンがたどる状態の列。"}, {"term": "部分集合構成法", "reading": "ぶぶんしゅうごうこうせいほう", "meaning": "NFAの到達可能状態の集合を1つの状態とみなして等価なDFAへ変換する手法。"}, {"term": "イプシロン遷移", "reading": "いぷしろんせんい", "meaning": "入力記号を何も読まず（空列 ε で）別の状態へ移る遷移。"}, {"term": "拡張遷移関数", "reading": "かくちょうせんいかんすう", "meaning": "1文字の遷移関数 δ を任意の長さの記号列 w へ拡張した関数（δ̂）。"}, {"term": "正規表現", "reading": "せいきひょうげん", "meaning": "文字・連結・和（+）・0回以上の繰り返し（*）で正規言語を表す記法。"}, {"term": "正規言語", "reading": "せいきげんご", "meaning": "有限オートマトンで受理でき、かつ正規表現で表せる記号列の集合。"}, {"term": "クリーネの定理", "reading": "くりーねのていり", "meaning": "有限オートマトンの受理言語と正規表現の表す集合が一致するという定理。"}, {"term": "形式体系", "reading": "けいしきたいけい", "meaning": "言明を記号列、演繹を推論規則として記号操作で定式化した体系。"}, {"term": "命題論理", "reading": "めいだいろんり", "meaning": "真偽が定まる言明（命題）を最小単位として記号 P, Q で扱う論理。"}, {"term": "一階述語論理", "reading": "いっかいじゅつごろんり", "meaning": "個体変数や量化子（∀, ∃）を用いて命題の内部構造まで記述する論理。"}, {"term": "構文論", "reading": "こうぶんろん", "meaning": "記号列の文法や推論規則による形式的な導出（⊢）を扱う側面。"}, {"term": "意味論", "reading": "いみろん", "meaning": "記号列に真理値などの数学的意味（⊨）を割り当てて解釈する側面。"}, {"term": "健全性", "reading": "けんぜんせい", "meaning": "証明可能な論理式は意味論的にも常に正しいという性質（⊢ A ⇒ ⊨ A）。"}, {"term": "完全性", "reading": "かんぜんせい", "meaning": "意味論的に常に正しい論理式はすべて証明可能であるという性質（⊨ A ⇒ ⊢ A）。"}, {"term": "連言", "reading": "れんげん", "meaning": "2つの命題を「かつ（∧）」で結んだ複合命題（両方真のときのみ真）。"}, {"term": "選言", "reading": "せんげん", "meaning": "2つの命題を「または（∨）」で結んだ複合命題（少なくとも一方が真で真）。"}, {"term": "否定", "reading": "ひてい", "meaning": "命題の真偽を反転させる演算「〜でない（¬）」。"}, {"term": "含意", "reading": "がんい", "meaning": "「P ならば Q（P → Q）」を表す命題（Pが真でQが偽のときのみ偽）。"}, {"term": "同値命題", "reading": "どうちめいだい", "meaning": "「P ならば Q かつ Q ならば P（P ↔ Q）」を表す命題。"}, {"term": "論理式", "reading": "ろんりしき", "meaning": "BNFなどの文法規則に従って構成された正しい記号列。"}, {"term": "BNF記法", "reading": "びーえぬえふきほう", "meaning": "構文規則を再帰的に定義するためのメタ言語記法（::= と | を使用）。"}, {"term": "部分論理式", "reading": "ぶぶんろんりしき", "meaning": "ある論理式の構文木の部分木として現れる論理式。"}, {"term": "構成に関する帰納法", "reading": "こうせいにかんするきのうほう", "meaning": "論理式の再帰的定義に沿ってベースケースと結合ステップで証明する手法。"}, {"term": "解釈", "reading": "かいしゃく", "meaning": "各命題変数に真理値 {t, f} を1つずつ割り当てる関数 I。"}, {"term": "恒真", "reading": "こうしん", "meaning": "すべての解釈のもとで常に真（t）となる論理式の性質（⊨ A）。"}, {"term": "充足可能", "reading": "じゅうそくかのう", "meaning": "論理式が真となる解釈が少なくとも1つ存在する性質。"}, {"term": "充足不能", "reading": "じゅうそくふのう", "meaning": "どの解釈のもとでも常に偽（f）となる性質（例：P ∧ ¬P）。"}, {"term": "論理同値", "reading": "ろんりどうち", "meaning": "任意の解釈のもとで2つの論理式の真偽値が常に一致する関係（A ∼ B）。"}, {"term": "決定可能性", "reading": "けっていかのうせい", "meaning": "任意の問題に対し必ず有限時間で正答を返す手順が存在する性質。"}, {"term": "ヒルベルト流", "reading": "ひるべるとりゅう", "meaning": "少数の推論規則（三段論法）と複数の公理から証明を組み立てる証明系。"}, {"term": "三段論法", "reading": "さんだんろんぽう", "meaning": "A と A → B から B を導く推論規則（モーダス・ポネンス）。"}, {"term": "連言標準形", "reading": "れんげんしょうじゅんけい", "meaning": "リテラルの選言（節）を連言（∧）でつないだ論理式の標準形。"}, {"term": "リテラル", "reading": "りてらる", "meaning": "命題記号 P またはその否定 ¬P のこと。"}, {"term": "節", "reading": "せつ", "meaning": "1個以上のリテラルを選言（∨）でつないだ論理式。"}, {"term": "空節", "reading": "くうせつ", "meaning": "リテラルを1つも含まない節（常に偽 ⊥ を表し、反駁成功を意味する）。"}, {"term": "導出原理", "reading": "どうしゅつげんり", "meaning": "¬A をCNF化して相補的リテラルを消し、空節 ⊥ を導いて証明する反駁法。"}];
+const IMPORTANCE = ["重要", "大事", "ポイント", "テストに出る", "試験に出る", "出題", "覚えてお", "覚える", "注目", "頻出"];
+const state = {
+  recording: false, startTime: null, timerId: null,
+  finalText: "", sentences: [], hits: new Map(),
+  audioChunks: [], mediaRecorder: null, stream: null, recognition: null, recogWanted: false,
+  questions: []
+};
+const $ = id => document.getElementById(id);
+
+function fmtElapsed(ms) {
+  const s = Math.floor(ms / 1000);
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+}
+function notice(msg) { $("notice").innerHTML = msg ? '<div class="notice">' + msg + "</div>" : ""; }
+
+function addSentence(text) {
+  const t = text.trim();
+  if (!t) return;
+  state.sentences.push(t);
+  state.finalText += t + "\n";
+  $("transcript").textContent = state.finalText;
+  for (const g of GLOSSARY) {
+    let idx = 0, count = 0;
+    while ((idx = t.indexOf(g.term, idx)) !== -1) { count++; idx += g.term.length; }
+    if (count > 0) {
+      const cur = state.hits.get(g.term) || { term: g.term, reading: g.reading, meaning: g.meaning, count: 0 };
+      cur.count += count;
+      state.hits.set(g.term, cur);
+    }
+  }
+  renderAnnotations();
+}
+function renderAnnotations() {
+  const el = $("annotations");
+  if (state.hits.size === 0) { el.innerHTML = "<p>まだ用語は検出されていません。</p>"; return; }
+  const items = [...state.hits.values()].sort((a, b) => b.count - a.count);
+  el.innerHTML = items.map(h =>
+    '<div class="term"><span class="count">' + h.count + '回</span><b>' + h.term + '</b> <span class="reading">' + h.reading + '</span><br>' + h.meaning + "</div>"
+  ).join("");
+}
+
+function splitSentences(text) {
+  return text.split(/(?<=[。．！？\n])/).map(s => s.trim()).filter(Boolean);
+}
+function generateQuestions() {
+  const used = new Set();
+  const qs = [];
+  for (const h of [...state.hits.values()].sort((a, b) => b.count - a.count)) {
+    qs.push("・用語を確認する：「" + h.term + "（" + h.reading + "）」— " + h.meaning);
+  }
+  const sents = splitSentences(state.finalText);
+  const cats = [
+    { name: "講義で重要とされた点を確認する", test: s => IMPORTANCE.some(m => s.includes(m)) },
+    { name: "定義を確認する", test: s => /(とは|である|をいう|と定義)/.test(s) },
+    { name: "疑問として残った点を確認する", test: s => /(か？|でしょうか|なぜ|どうして|どうやって)/.test(s) }
+  ];
+  for (const c of cats) {
+    for (const s of sents) {
+      if (used.has(s)) continue;
+      if (c.test(s)) { used.add(s); qs.push("・" + c.name + "：" + s); }
+    }
+  }
+  return qs;
+}
+
+function startRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { notice("このブラウザでは音声認識（Web Speech API）が使えません。録音と保存のみ行います。"); return; }
+  const rec = new SR();
+  rec.lang = "ja-JP"; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = e => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) { addSentence(r[0].transcript); }
+      else interim += r[0].transcript;
+    }
+    $("interim").textContent = interim;
+  };
+  rec.onend = () => { if (state.recogWanted) { try { rec.start(); } catch (e) {} } };
+  rec.onerror = e => { if (e.error === "not-allowed") { state.recogWanted = false; notice("マイクまたは音声認識が許可されませんでした。録音のみ継続します。"); } };
+  state.recognition = rec; state.recogWanted = true;
+  try { rec.start(); } catch (e) {}
+}
+
+async function start() {
+  notice("");
+  try {
+    state.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    notice("マイクが使えませんでした（" + e.name + "）。ブラウザのマイク許可を確認してください。");
+    return;
+  }
+  state.audioChunks = [];
+  state.mediaRecorder = new MediaRecorder(state.stream);
+  state.mediaRecorder.ondataavailable = e => { if (e.data.size > 0) state.audioChunks.push(e.data); };
+  state.mediaRecorder.start(30000);
+  startRecognition();
+  state.recording = true; state.startTime = Date.now();
+  $("status").textContent = "録音中";
+  $("startBtn").disabled = true; $("stopBtn").disabled = false;
+  state.timerId = setInterval(() => { $("elapsed").textContent = fmtElapsed(Date.now() - state.startTime); }, 500);
+}
+
+function stop() {
+  state.recogWanted = false;
+  if (state.recognition) { try { state.recognition.stop(); } catch (e) {} }
+  if (state.mediaRecorder && state.mediaRecorder.state !== "inactive") state.mediaRecorder.stop();
+  if (state.stream) state.stream.getTracks().forEach(t => t.stop());
+  clearInterval(state.timerId);
+  state.recording = false;
+  $("status").textContent = "停止（ログ生成済み）";
+  $("startBtn").disabled = false; $("stopBtn").disabled = true;
+  const qs = generateQuestions();
+  $("questions").textContent = qs.length ? qs.join("\n") : "（生成できる項目がありませんでした）";
+  $("dlLog").disabled = false; $("dlAudio").disabled = false;
+  state.questions = qs;
+}
+
+function download(name, blob) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$("startBtn").onclick = start;
+$("stopBtn").onclick = stop;
+$("dlLog").onclick = () => {
+  const log = {
+    startedAt: new Date(state.startTime).toISOString(),
+    durationSec: Math.round((Date.now() - state.startTime) / 1000),
+    transcript: state.sentences,
+    annotationHits: [...state.hits.values()],
+    questions: state.questions || []
+  };
+  download("lecture-log.json", new Blob([JSON.stringify(log, null, 2)], { type: "application/json" }));
+};
+$("dlAudio").onclick = () => {
+  if (state.audioChunks.length) download("lecture-audio.webm", new Blob(state.audioChunks, { type: "audio/webm" }));
+};
+if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+  notice("この環境ではマイク録音が使えません。Chromeで直接このページを開いているか確認してください。");
+}
+</script>
+</body>
+</html>
