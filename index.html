@@ -3,132 +3,229 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>講義コンパニオン（単独ページ版）</title>
+<title>J.A.R.V.I.S. 講義コンパニオン</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { font-family: sans-serif; margin: 0; padding: 16px; line-height: 1.6; }
-  h1 { font-size: 22px; margin: 0 0 8px; }
-  .status { font-size: 18px; margin: 8px 0; }
-  .controls { display: flex; gap: 12px; margin: 12px 0; flex-wrap: wrap; }
-  button { font-size: 20px; padding: 14px 28px; border-radius: 10px; border: 1px solid #888; cursor: pointer; }
-  #startBtn { background: #2e7d32; color: #fff; }
-  #stopBtn { background: #c62828; color: #fff; }
-  button:disabled { opacity: 0.4; cursor: default; }
-  .layout { display: flex; gap: 16px; flex-wrap: wrap; }
-  .panel { flex: 1 1 340px; border: 1px solid #999; border-radius: 10px; padding: 12px; min-height: 200px; }
-  .panel h2 { font-size: 18px; margin: 0 0 8px; }
-  #transcript { font-size: 18px; white-space: pre-wrap; }
-  #interim { color: #888; font-size: 18px; white-space: pre-wrap; }
-  #transcriptPanel.collapsed { flex: 0 1 auto; min-height: 0; }
-  #transcriptToggle { font-size: 14px; padding: 4px 12px; margin-left: 10px; vertical-align: middle; }
-  #transcriptBody { display: none; }
-  #transcriptBody.show { display: block; }
-  .term { border-bottom: 1px solid #ccc; padding: 6px 0; }
-  .term b { font-size: 18px; }
-  .term .reading { color: #666; font-size: 14px; }
-  .term .count { float: right; font-size: 14px; color: #666; }
-  #questions { white-space: pre-wrap; font-size: 16px; }
-  .notice { background: #fff3cd; color: #664d03; padding: 10px; border-radius: 8px; margin: 10px 0; font-size: 16px; }
-  .dl { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
-  /* Jarvis（質問・補足）ドロワー — J.A.R.V.I.S. 世界観 */
-  #jarvisBtn { font-size: 24px; padding: 16px 36px; background: #06283a; color: #7df3ff; border: 1px solid #00c8e8; box-shadow: 0 0 12px rgba(0,200,232,0.45); letter-spacing: 0.08em; }
-  #drawerOverlay { position: fixed; inset: 0; background: rgba(0,0,0,0.35); display: none; z-index: 40; }
-  #drawerOverlay.open { display: block; }
-  #jarvisDrawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(760px, 96vw); background: radial-gradient(120% 100% at 50% 0%, #0b2233 0%, #04121d 60%, #02090f 100%); color: #d9f6ff; z-index: 50; transform: translateX(100%); transition: transform 0.25s ease; display: flex; flex-direction: column; box-shadow: -2px 0 24px rgba(0,200,232,0.35); border-left: 1px solid rgba(0,200,232,0.55); }
-  #jarvisDrawer.open { transform: translateX(0); }
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+    margin: 0; padding: 18px; line-height: 1.6; min-height: 100vh;
+    background: radial-gradient(120% 90% at 50% 0%, #0b2233 0%, #04121d 55%, #02090f 100%);
+    color: #d9f6ff;
+  }
+  /* トップバー：J.A.R.V.I.S. がデフォルトの顔 */
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand h1 { font-size: 34px; margin: 0; letter-spacing: 0.18em; color: #7df3ff; text-shadow: 0 0 16px rgba(0,229,255,0.85); font-family: "Courier New", monospace; line-height: 1.1; }
+  .brand .sub { font-size: 15px; color: #8fd8e8; letter-spacing: 0.1em; }
+  .jarvis-ring { animation: jarvis-spin 12s linear infinite; flex: none; filter: drop-shadow(0 0 8px rgba(0,229,255,0.7)); }
+  @keyframes jarvis-spin { to { transform: rotate(360deg); } }
+  .top-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .status { font-size: 16px; color: #8fd8e8; font-family: "Courier New", monospace; display: flex; align-items: center; gap: 8px; }
+  #recDot { width: 12px; height: 12px; border-radius: 50%; background: rgba(143,216,232,0.35); flex: none; }
+  body.recording #recDot { background: #ff5252; box-shadow: 0 0 10px rgba(255,82,82,0.9); animation: rec-pulse 1.2s ease-in-out infinite; }
+  @keyframes rec-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+  button { font-family: inherit; cursor: pointer; transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease; }
+  button:hover { transform: translateY(-1px); }
+  button:active { transform: translateY(0); }
+  button:disabled { opacity: 0.4; cursor: default; transform: none; }
+  /* 録音・停止は1つのトグルに簡素化 */
+  #recBtn {
+    font-size: 19px; font-weight: bold; letter-spacing: 0.06em;
+    padding: 13px 34px; border-radius: 999px;
+    background: rgba(0,200,232,0.08); color: #7df3ff;
+    border: 1.5px solid rgba(0,200,232,0.7);
+    box-shadow: 0 0 14px rgba(0,200,232,0.3), inset 0 0 12px rgba(0,200,232,0.12);
+  }
+  #recBtn:hover { box-shadow: 0 0 22px rgba(0,229,255,0.55), inset 0 0 14px rgba(0,200,232,0.2); }
+  body.recording #recBtn {
+    background: linear-gradient(90deg, #b71c1c, #e53935); color: #fff;
+    border-color: rgba(255,138,128,0.8);
+    box-shadow: 0 0 18px rgba(229,57,53,0.55);
+  }
+  /* 質問ボタン（モダンなピル型グラデーション） */
+  #jarvisBtn {
+    font-size: 19px; font-weight: bold; letter-spacing: 0.06em;
+    padding: 13px 34px; border-radius: 999px; border: none;
+    background: linear-gradient(135deg, #00e5ff 0%, #0097b2 55%, #006a8a 100%);
+    color: #02141c;
+    box-shadow: 0 6px 20px rgba(0,200,232,0.45), inset 0 1px 0 rgba(255,255,255,0.55);
+  }
+  #jarvisBtn:hover { box-shadow: 0 8px 26px rgba(0,229,255,0.65), inset 0 1px 0 rgba(255,255,255,0.6); }
+  .notice { background: rgba(255,193,7,0.14); color: #ffe082; border: 1px solid rgba(255,193,7,0.45); padding: 10px 14px; border-radius: 10px; margin: 10px 0; font-size: 16px; }
+  /* メインレイアウト：左がジャービス（主役）、右が従属パネル */
+  .main-layout { display: flex; gap: 18px; align-items: stretch; flex-wrap: wrap; }
+  #jarvisDrawer {
+    flex: 2 1 560px; min-height: calc(100vh - 150px);
+    display: flex; flex-direction: column;
+    background: radial-gradient(120% 100% at 50% 0%, rgba(11,34,51,0.92) 0%, rgba(4,18,29,0.92) 60%, rgba(2,9,15,0.95) 100%);
+    border: 1px solid rgba(0,200,232,0.55); border-radius: 16px;
+    box-shadow: 0 0 28px rgba(0,200,232,0.28), inset 0 0 40px rgba(0,200,232,0.05);
+    overflow: hidden;
+  }
+  .side { flex: 1 1 360px; display: flex; flex-direction: column; gap: 16px; min-width: 300px; }
   .drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; border-bottom: 1px solid rgba(0,200,232,0.35); background: linear-gradient(90deg, rgba(0,200,232,0.14), rgba(0,200,232,0.02)); }
   .drawer-head h2 { font-size: 28px; margin: 0; letter-spacing: 0.18em; color: #7df3ff; text-shadow: 0 0 12px rgba(0,229,255,0.8); font-family: "Courier New", monospace; }
   .jarvis-sub { font-size: 15px; color: #8fd8e8; letter-spacing: 0.08em; }
-  .drawer-head button { font-size: 18px; padding: 8px 18px; background: transparent; color: #7df3ff; border: 1px solid rgba(0,200,232,0.6); }
-  .jarvis-emblem { display: flex; align-items: center; gap: 10px; }
-  .jarvis-ring { animation: jarvis-spin 12s linear infinite; flex: none; }
-  @keyframes jarvis-spin { to { transform: rotate(360deg); } }
+  .jarvis-emblem { display: flex; align-items: center; gap: 12px; }
   #jarvisCount { font-size: 17px; color: #8fd8e8; padding: 12px 24px 0; font-family: "Courier New", monospace; }
   #jarvisHistory { flex: 1; overflow-y: auto; padding: 16px 24px; font-size: 19px; line-height: 1.7; }
-  .jq { background: rgba(0,200,232,0.12); border: 1px solid rgba(0,200,232,0.35); border-radius: 10px; padding: 12px 16px; margin: 12px 0; white-space: pre-wrap; }
-  .ja { background: rgba(125,243,255,0.07); border: 1px solid rgba(125,243,255,0.25); border-radius: 10px; padding: 12px 16px; margin: 12px 0 6px; white-space: pre-wrap; }
+  .jq { background: rgba(0,200,232,0.12); border: 1px solid rgba(0,200,232,0.35); border-radius: 12px; padding: 12px 16px; margin: 12px 0; white-space: pre-wrap; }
+  .ja { background: rgba(125,243,255,0.07); border: 1px solid rgba(125,243,255,0.25); border-radius: 12px; padding: 12px 16px; margin: 12px 0 6px; white-space: pre-wrap; }
   .ja-unresolved { border: 2px solid #ff8a00; }
   .jmeta { font-size: 15px; color: #8fd8e8; margin: 2px 0 8px; font-family: "Courier New", monospace; }
-  .jmeta button { font-size: 15px; padding: 4px 14px; margin-left: 8px; background: transparent; color: #7df3ff; border: 1px solid rgba(0,200,232,0.5); }
+  .jmeta button { font-size: 15px; padding: 4px 14px; margin-left: 8px; background: transparent; color: #7df3ff; border: 1px solid rgba(0,200,232,0.5); border-radius: 999px; }
   .drawer-foot { padding: 16px 24px; border-top: 1px solid rgba(0,200,232,0.35); }
-  #jarvisInput { width: 100%; font-size: 20px; padding: 14px; border-radius: 8px; border: 1px solid rgba(0,200,232,0.6); background: rgba(0,20,32,0.85); color: #e6fbff; box-sizing: border-box; min-height: 96px; resize: vertical; }
-  .drawer-foot .row { display: flex; gap: 10px; margin-top: 10px; }
-  #jarvisSend { flex: 1; font-size: 22px; padding: 16px; background: linear-gradient(90deg, #0097b2, #00c8e8); color: #02141c; border: none; box-shadow: 0 0 14px rgba(0,200,232,0.5); font-weight: bold; letter-spacing: 0.06em; }
-  #jarvisSettingsBtn { font-size: 19px; padding: 16px 20px; background: transparent; color: #7df3ff; border: 1px solid rgba(0,200,232,0.6); }
+  #jarvisInput { width: 100%; font-size: 20px; padding: 14px; border-radius: 12px; border: 1px solid rgba(0,200,232,0.6); background: rgba(0,20,32,0.85); color: #e6fbff; min-height: 96px; resize: vertical; font-family: inherit; }
+  #jarvisInput:focus { outline: none; border-color: #00e5ff; box-shadow: 0 0 14px rgba(0,229,255,0.45); }
+  .drawer-foot .row { display: flex; gap: 10px; margin-top: 12px; }
+  #jarvisSend {
+    flex: 1; font-size: 22px; font-weight: bold; letter-spacing: 0.08em;
+    padding: 16px; border-radius: 999px; border: none;
+    background: linear-gradient(135deg, #00e5ff 0%, #0097b2 55%, #006a8a 100%);
+    color: #02141c;
+    box-shadow: 0 6px 22px rgba(0,200,232,0.5), inset 0 1px 0 rgba(255,255,255,0.55);
+  }
+  #jarvisSend:hover { box-shadow: 0 8px 28px rgba(0,229,255,0.7), inset 0 1px 0 rgba(255,255,255,0.6); }
+  #jarvisSettingsBtn { font-size: 17px; padding: 16px 24px; border-radius: 999px; background: transparent; color: #7df3ff; border: 1px solid rgba(0,200,232,0.6); }
   #jarvisError { color: #ff8a80; font-size: 17px; margin-top: 8px; white-space: pre-wrap; }
   #jarvisThinking { display: none; padding: 12px 24px; color: #7df3ff; font-family: "Courier New", monospace; font-size: 18px; align-items: center; gap: 10px; }
   #jarvisThinking.on { display: flex; }
   #jarvisThinking .ring { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(0,200,232,0.25); border-top-color: #00e5ff; animation: jarvis-spin 0.8s linear infinite; flex: none; }
   #jarvisThinking .dots::after { content: ""; animation: jarvis-dots 1.2s steps(4) infinite; }
   @keyframes jarvis-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+  /* 従属パネル（ダークHUDで統一） */
+  .panel { border: 1px solid rgba(0,200,232,0.4); border-radius: 14px; padding: 14px 16px; background: rgba(4,18,29,0.72); box-shadow: 0 0 16px rgba(0,200,232,0.14); }
+  .panel h2 { font-size: 18px; margin: 0 0 8px; letter-spacing: 0.1em; color: #7df3ff; font-family: "Courier New", monospace; }
+  #transcript { font-size: 17px; white-space: pre-wrap; }
+  #interim { color: #8fd8e8; font-size: 17px; white-space: pre-wrap; }
+  #transcriptToggle { font-size: 14px; padding: 4px 14px; margin-left: 10px; vertical-align: middle; background: transparent; color: #7df3ff; border: 1px solid rgba(0,200,232,0.5); border-radius: 999px; }
+  #transcriptBody { display: none; }
+  #transcriptBody.show { display: block; }
+  .term { border-bottom: 1px solid rgba(0,200,232,0.2); padding: 6px 0; }
+  .term b { font-size: 18px; color: #e6fbff; }
+  .term .reading { color: #8fd8e8; font-size: 14px; }
+  .term .count { float: right; font-size: 14px; color: #8fd8e8; font-family: "Courier New", monospace; }
+  #questions { white-space: pre-wrap; font-size: 16px; }
+  .dl { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .dl button { font-size: 16px; padding: 11px 24px; border-radius: 999px; background: rgba(0,200,232,0.08); color: #7df3ff; border: 1px solid rgba(0,200,232,0.6); }
   /* APIキー設定モーダル（Jarvis 世界観） */
   #keyModal { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; z-index: 60; align-items: center; justify-content: center; }
   #keyModal.open { display: flex; }
-  .modal-box { background: radial-gradient(120% 100% at 50% 0%, #0b2233 0%, #04121d 70%); color: #d9f6ff; border: 1px solid rgba(0,200,232,0.55); box-shadow: 0 0 24px rgba(0,200,232,0.35); border-radius: 12px; padding: 26px; width: min(560px, 94vw); }
+  .modal-box { background: radial-gradient(120% 100% at 50% 0%, #0b2233 0%, #04121d 70%); color: #d9f6ff; border: 1px solid rgba(0,200,232,0.55); box-shadow: 0 0 24px rgba(0,200,232,0.35); border-radius: 14px; padding: 26px; width: min(560px, 94vw); }
   .modal-box h3 { margin: 0 0 10px; font-size: 22px; letter-spacing: 0.12em; color: #7df3ff; text-shadow: 0 0 12px rgba(0,229,255,0.8); font-family: "Courier New", monospace; }
   .modal-box p { font-size: 17px; }
-  #apiKeyInput { width: 100%; font-size: 18px; padding: 12px; border-radius: 8px; border: 1px solid rgba(0,200,232,0.6); background: rgba(0,20,32,0.85); color: #e6fbff; box-sizing: border-box; }
+  #apiKeyInput { width: 100%; font-size: 18px; padding: 12px; border-radius: 10px; border: 1px solid rgba(0,200,232,0.6); background: rgba(0,20,32,0.85); color: #e6fbff; }
   .modal-box .row { display: flex; gap: 10px; margin-top: 14px; }
-  .modal-box .row button { font-size: 18px; padding: 12px 22px; background: transparent; color: #7df3ff; border: 1px solid rgba(0,200,232,0.6); }
-  /* 授業資料パネル（Jarvis 世界観のダークHUD） */
-  #materialsPanel { margin-top: 16px; border: 1px solid rgba(0,200,232,0.55); border-radius: 10px; padding: 14px 16px; background: radial-gradient(120% 100% at 50% 0%, #0b2233 0%, #04121d 60%, #02090f 100%); color: #d9f6ff; box-shadow: 0 0 16px rgba(0,200,232,0.25); }
-  #materialsPanel h2 { font-size: 20px; margin: 0 0 8px; letter-spacing: 0.12em; color: #7df3ff; text-shadow: 0 0 10px rgba(0,229,255,0.7); font-family: "Courier New", monospace; }
+  .modal-box .row button { font-size: 18px; padding: 12px 22px; border-radius: 999px; background: transparent; color: #7df3ff; border: 1px solid rgba(0,200,232,0.6); }
+  /* 授業資料パネル（従属配置・ダークHUD） */
+  #materialsPanel { border: 1px solid rgba(0,200,232,0.4); border-radius: 14px; padding: 14px 16px; background: rgba(4,18,29,0.72); color: #d9f6ff; box-shadow: 0 0 16px rgba(0,200,232,0.14); }
+  #materialsPanel h2 { font-size: 18px; margin: 0 0 8px; letter-spacing: 0.1em; color: #7df3ff; font-family: "Courier New", monospace; }
   #materialsPanel.dragover { outline: 2px dashed #00e5ff; outline-offset: -6px; }
   .materials-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  #materialsAddBtn { font-size: 18px; padding: 10px 22px; background: linear-gradient(90deg, #0097b2, #00c8e8); color: #02141c; border: none; box-shadow: 0 0 12px rgba(0,200,232,0.45); font-weight: bold; }
+  #materialsAddBtn { font-size: 16px; font-weight: bold; padding: 11px 24px; border-radius: 999px; background: linear-gradient(135deg, #00e5ff 0%, #0097b2 55%, #006a8a 100%); color: #02141c; border: none; box-shadow: 0 4px 16px rgba(0,200,232,0.4), inset 0 1px 0 rgba(255,255,255,0.55); }
   .materials-note { font-size: 14px; color: #8fd8e8; }
   #materialsList { margin: 10px 0 0; padding: 0; list-style: none; }
-  #materialsList li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; margin: 6px 0; background: rgba(0,200,232,0.08); border: 1px solid rgba(0,200,232,0.3); border-radius: 8px; font-size: 17px; }
+  #materialsList li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; margin: 6px 0; background: rgba(0,200,232,0.08); border: 1px solid rgba(0,200,232,0.3); border-radius: 10px; font-size: 17px; }
   #materialsList .mname { flex: 1; word-break: break-all; }
   #materialsList .msize { font-size: 14px; color: #8fd8e8; font-family: "Courier New", monospace; }
-  #materialsList button { font-size: 15px; padding: 6px 16px; background: transparent; color: #7df3ff; border: 1px solid rgba(0,200,232,0.6); }
+  #materialsList button { font-size: 15px; padding: 6px 16px; border-radius: 999px; background: transparent; color: #7df3ff; border: 1px solid rgba(0,200,232,0.6); }
   #materialsList li.active { border-color: #00e5ff; box-shadow: 0 0 10px rgba(0,229,255,0.45); }
   #materialViewer { display: none; margin-top: 12px; }
   #materialViewer.open { display: block; }
   .viewer-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
   #materialViewerTitle { flex: 1; font-size: 17px; color: #7df3ff; word-break: break-all; }
-  #materialViewerClose { font-size: 15px; padding: 6px 16px; background: transparent; color: #7df3ff; border: 1px solid rgba(0,200,232,0.6); }
-  #materialFrame { width: 100%; height: 72vh; border: 1px solid rgba(0,200,232,0.4); border-radius: 8px; background: #fff; }
-  #materialImg { max-width: 100%; max-height: 72vh; display: block; margin: 0 auto; border: 1px solid rgba(0,200,232,0.4); border-radius: 8px; background: #fff; }
+  #materialViewerClose { font-size: 15px; padding: 6px 16px; border-radius: 999px; background: transparent; color: #7df3ff; border: 1px solid rgba(0,200,232,0.6); }
+  #materialFrame { width: 100%; height: 62vh; border: 1px solid rgba(0,200,232,0.4); border-radius: 10px; background: #fff; }
+  #materialImg { max-width: 100%; max-height: 62vh; display: block; margin: 0 auto; border: 1px solid rgba(0,200,232,0.4); border-radius: 10px; background: #fff; }
 </style>
 </head>
 <body>
-<h1>講義コンパニオン（単独ページ版）</h1>
-<div class="status">状態：<span id="status">停止中</span>　経過：<span id="elapsed">00:00</span></div>
+<header class="topbar">
+  <div class="brand">
+    <svg class="jarvis-ring" width="64" height="64" viewBox="0 0 36 36" aria-hidden="true">
+      <circle cx="18" cy="18" r="16" fill="none" stroke="#00c8e8" stroke-width="1.5" stroke-dasharray="7 4"/>
+      <circle cx="18" cy="18" r="11" fill="none" stroke="#7df3ff" stroke-width="1"/>
+      <circle cx="18" cy="18" r="4.5" fill="#00e5ff"/>
+    </svg>
+    <div>
+      <h1>J.A.R.V.I.S.</h1>
+      <div class="sub">講義コンパニオン — 質問・補足・発展</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="status"><span id="recDot"></span>状態：<span id="status">停止中</span>　経過：<span id="elapsed">00:00</span></span>
+    <button id="recBtn" type="button">● 録音開始</button>
+    <button id="jarvisBtn" type="button">Jarvisに質問する</button>
+  </div>
+</header>
 <div id="notice"></div>
-<div class="controls">
-  <button id="startBtn">録音開始</button>
-  <button id="stopBtn" disabled>停止</button>
-  <button id="jarvisBtn">Jarvis（質問）</button>
-</div>
-<div id="drawerOverlay"></div>
-<aside id="jarvisDrawer" aria-label="Jarvis 質問パネル">
-  <div class="drawer-head">
-    <div class="jarvis-emblem">
-      <svg class="jarvis-ring" width="56" height="56" viewBox="0 0 36 36" aria-hidden="true">
-        <circle cx="18" cy="18" r="16" fill="none" stroke="#00c8e8" stroke-width="1.5" stroke-dasharray="7 4"/>
-        <circle cx="18" cy="18" r="11" fill="none" stroke="#7df3ff" stroke-width="1"/>
-        <circle cx="18" cy="18" r="4.5" fill="#00e5ff"/>
-      </svg>
-      <div>
-        <h2>J.A.R.V.I.S.</h2>
-        <div class="jarvis-sub">講義コンパニオン — 質問・補足</div>
+<main class="main-layout">
+  <section id="jarvisDrawer" aria-label="Jarvis 質問パネル">
+    <div class="drawer-head">
+      <div class="jarvis-emblem">
+        <svg class="jarvis-ring" width="56" height="56" viewBox="0 0 36 36" aria-hidden="true">
+          <circle cx="18" cy="18" r="16" fill="none" stroke="#00c8e8" stroke-width="1.5" stroke-dasharray="7 4"/>
+          <circle cx="18" cy="18" r="11" fill="none" stroke="#7df3ff" stroke-width="1"/>
+          <circle cx="18" cy="18" r="4.5" fill="#00e5ff"/>
+        </svg>
+        <div>
+          <h2>J.A.R.V.I.S.</h2>
+          <div class="jarvis-sub">講義コンパニオン — 質問・補足</div>
+        </div>
       </div>
     </div>
-    <button id="jarvisClose">閉じる</button>
-  </div>
-  <div id="jarvisCount">質問 0/30（1講義あたり）</div>
-  <div id="jarvisHistory"><p>講義の途中で分からないところを聞いてください。直近10分の文字起こしと用語集をふまえて答えます。</p></div>
-  <div id="jarvisThinking"><span class="ring"></span><span>JARVIS 思考中<span class="dots"></span></span></div>
-  <div class="drawer-foot">
-    <textarea id="jarvisInput" placeholder="質問を入力（例：この論理式の意味は？）"></textarea>
-    <div class="row">
-      <button id="jarvisSend">質問する</button>
-      <button id="jarvisSettingsBtn">APIキー設定</button>
+    <div id="jarvisCount">質問 0/30（1講義あたり）</div>
+    <div id="jarvisHistory"><p>講義の途中で分からないところを聞いてください。直近10分の文字起こしと用語集をふまえて答えます。</p></div>
+    <div id="jarvisThinking"><span class="ring"></span><span>JARVIS 思考中<span class="dots"></span></span></div>
+    <div class="drawer-foot">
+      <textarea id="jarvisInput" placeholder="質問を入力（例：この論理式の意味は？）"></textarea>
+      <div class="row">
+        <button id="jarvisSend">質問する</button>
+        <button id="jarvisSettingsBtn">APIキー設定</button>
+      </div>
+      <div id="jarvisError"></div>
     </div>
-    <div id="jarvisError"></div>
-  </div>
-</aside>
+  </section>
+  <aside class="side">
+    <div id="materialsPanel">
+      <h2>授業資料</h2>
+      <div class="materials-row">
+        <button id="materialsAddBtn" type="button">資料を追加（PDF・画像）</button>
+        <input id="materialsInput" type="file" accept=".pdf,application/pdf,image/*" multiple hidden>
+        <span class="materials-note">ファイルはこのブラウザ内でのみ扱い、どこへも送信しません。ページを再読み込みすると消えます。ここへドラッグ＆ドロップでも追加できます。</span>
+      </div>
+      <ul id="materialsList"></ul>
+      <div id="materialViewer">
+        <div class="viewer-head">
+          <span id="materialViewerTitle"></span>
+          <button id="materialViewerClose" type="button">資料を閉じる</button>
+        </div>
+        <iframe id="materialFrame" title="授業資料（PDF）" style="display:none;"></iframe>
+        <img id="materialImg" alt="授業資料（画像）" style="display:none;">
+      </div>
+    </div>
+    <div class="panel">
+      <h2>用語注釈</h2>
+      <div id="annotations"><p>まだ用語は検出されていません。</p></div>
+    </div>
+    <div class="panel collapsed" id="transcriptPanel">
+      <h2>文字起こし（ライブ）<button id="transcriptToggle" type="button">表示する</button></h2>
+      <div id="transcriptBody">
+        <div id="transcript"></div>
+        <div id="interim"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>質問リスト（停止後に自動生成）</h2>
+      <div id="questions">まだ生成されていません。</div>
+      <div class="dl">
+        <button id="dlLog" disabled>講義ログをダウンロード</button>
+        <button id="dlAudio" disabled>録音音声をダウンロード</button>
+      </div>
+    </div>
+  </aside>
+</main>
 <div id="keyModal" role="dialog" aria-label="APIキー設定">
   <div class="modal-box">
     <h3>Gemini APIキー設定</h3>
@@ -139,45 +236,7 @@
       <button id="keyClear">キーを消す</button>
       <button id="keyClose">閉じる</button>
     </div>
-    <p id="keyStatus" style="color:#2e7d32;"></p>
-  </div>
-</div>
-<div id="materialsPanel">
-  <h2>授業資料</h2>
-  <div class="materials-row">
-    <button id="materialsAddBtn" type="button">資料を追加（PDF・画像）</button>
-    <input id="materialsInput" type="file" accept=".pdf,application/pdf,image/*" multiple hidden>
-    <span class="materials-note">ファイルはこのブラウザ内でのみ扱い、どこへも送信しません。ページを再読み込みすると消えます。ここへドラッグ＆ドロップでも追加できます。</span>
-  </div>
-  <ul id="materialsList"></ul>
-  <div id="materialViewer">
-    <div class="viewer-head">
-      <span id="materialViewerTitle"></span>
-      <button id="materialViewerClose" type="button">資料を閉じる</button>
-    </div>
-    <iframe id="materialFrame" title="授業資料（PDF）" style="display:none;"></iframe>
-    <img id="materialImg" alt="授業資料（画像）" style="display:none;">
-  </div>
-</div>
-<div class="layout">
-  <div class="panel collapsed" id="transcriptPanel">
-    <h2>文字起こし（ライブ）<button id="transcriptToggle" type="button">表示する</button></h2>
-    <div id="transcriptBody">
-      <div id="transcript"></div>
-      <div id="interim"></div>
-    </div>
-  </div>
-  <div class="panel">
-    <h2>用語注釈</h2>
-    <div id="annotations"><p>まだ用語は検出されていません。</p></div>
-  </div>
-</div>
-<div class="panel" style="margin-top:16px;">
-  <h2>質問リスト（停止後に自動生成）</h2>
-  <div id="questions">まだ生成されていません。</div>
-  <div class="dl">
-    <button id="dlLog" disabled>講義ログをダウンロード</button>
-    <button id="dlAudio" disabled>録音音声をダウンロード</button>
+    <p id="keyStatus" style="color:#7df3ff;"></p>
   </div>
 </div>
 <script>
@@ -380,14 +439,11 @@ async function askJarvis() {
   }
 }
 function openJarvis() {
-  $("jarvisDrawer").classList.add("open");
-  $("drawerOverlay").classList.add("open");
+  // Jarvis はデフォルトの顔（常時表示）。質問ボタンは入力欄へ誘導する。
   renderJarvisCount();
   renderJarvisHistory();
-}
-function closeJarvis() {
-  $("jarvisDrawer").classList.remove("open");
-  $("drawerOverlay").classList.remove("open");
+  $("jarvisDrawer").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("jarvisInput").focus();
 }
 function openKeyModal() {
   $("apiKeyInput").value = getJarvisApiKey();
@@ -431,7 +487,7 @@ async function start() {
   startRecognition();
   state.recording = true; state.startTime = Date.now();
   $("status").textContent = "録音中";
-  $("startBtn").disabled = true; $("stopBtn").disabled = false;
+  document.body.classList.add("recording"); $("recBtn").textContent = "■ 停止";
   state.timerId = setInterval(() => { $("elapsed").textContent = fmtElapsed(Date.now() - state.startTime); }, 500);
 }
 
@@ -443,7 +499,7 @@ function stop() {
   clearInterval(state.timerId);
   state.recording = false;
   $("status").textContent = "停止（ログ生成済み）";
-  $("startBtn").disabled = false; $("stopBtn").disabled = true;
+  document.body.classList.remove("recording"); $("recBtn").textContent = "● 録音開始";
   const qs = generateQuestions();
   $("questions").textContent = qs.length ? qs.join("\n") : "（生成できる項目がありませんでした）";
   $("dlLog").disabled = false; $("dlAudio").disabled = false;
@@ -529,8 +585,7 @@ function download(name, blob) {
   a.href = URL.createObjectURL(blob); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-$("startBtn").onclick = start;
-$("stopBtn").onclick = stop;
+$("recBtn").onclick = () => { if (state.recording) stop(); else start(); };
 $("materialsAddBtn").onclick = () => $("materialsInput").click();
 $("materialsInput").addEventListener("change", e => {
   addMaterials(e.target.files);
@@ -546,6 +601,8 @@ materialsPanelEl.addEventListener("drop", e => {
   if (e.dataTransfer && e.dataTransfer.files) addMaterials(e.dataTransfer.files);
 });
 renderMaterialsList();
+renderJarvisCount();
+renderJarvisHistory();
 $("jarvisBtn").onclick = openJarvis;
 $("transcriptToggle").onclick = () => {
   const body = $("transcriptBody");
@@ -554,8 +611,6 @@ $("transcriptToggle").onclick = () => {
   $("transcriptPanel").classList.toggle("collapsed", !show);
   $("transcriptToggle").textContent = show ? "隠す" : "表示する";
 };
-$("jarvisClose").onclick = closeJarvis;
-$("drawerOverlay").onclick = closeJarvis;
 $("jarvisSend").onclick = askJarvis;
 $("jarvisSettingsBtn").onclick = openKeyModal;
 $("keySave").onclick = () => {
