@@ -60,6 +60,14 @@
   .jarvis-sub { font-size: 15px; color: #8fd8e8; letter-spacing: 0.08em; }
   .jarvis-emblem { display: flex; align-items: center; gap: 12px; }
   #jarvisCount { font-size: 17px; color: #8fd8e8; padding: 12px 24px 0; font-family: "Courier New", monospace; }
+  #jarvisRef { font-size: 13px; color: #7df3ff; padding: 4px 24px 0; }
+  #jarvisRef .ref-ng { color: #ffcc80; }
+  .jarvis-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .jarvis-presets button { font-size: 14px; padding: 8px 14px; border-radius: 999px; background: rgba(0,40,56,0.6); color: #bffbff; border: 1px solid rgba(0,200,232,0.55); cursor: pointer; }
+  .jarvis-presets button:hover { box-shadow: 0 0 12px rgba(0,229,255,0.45); }
+  .jarvis-privacy { font-size: 12px; color: #8fd8e8; margin-top: 6px; }
+  .mextract { font-size: 12px; color: #8fd8e8; }
+  .mextract.ng { color: #ffcc80; }
   #jarvisHistory { flex: 1; overflow-y: auto; padding: 16px 24px; font-size: 19px; line-height: 1.7; }
   .jq { background: rgba(0,200,232,0.12); border: 1px solid rgba(0,200,232,0.35); border-radius: 12px; padding: 12px 16px; margin: 12px 0; white-space: pre-wrap; }
   .ja { background: rgba(125,243,255,0.07); border: 1px solid rgba(125,243,255,0.25); border-radius: 12px; padding: 12px 16px; margin: 12px 0 6px; white-space: pre-wrap; }
@@ -289,7 +297,7 @@
       <div class="materials-row">
         <button id="materialsAddBtn" type="button">資料を追加（PDF・画像）</button>
         <input id="materialsInput" type="file" accept=".pdf,application/pdf,image/*" multiple hidden>
-        <span class="materials-note">ファイルはこのブラウザ内でのみ扱い、どこへも送信しません。ページを再読み込みすると消えます。ここへドラッグ＆ドロップでも追加できます。</span>
+        <span class="materials-note">ファイルはこのブラウザ内で保持し、再読み込みすると消えます。ジャービスに質問したときだけ、表示中の資料（PDFの抽出テキスト／画像）が Gemini API へ送信されます。それ以外へは送信しません。ここへドラッグ＆ドロップでも追加できます。</span>
       </div>
       <ul id="materialsList"></ul>
       </div>
@@ -318,15 +326,22 @@
       </div>
     </div>
     <div id="jarvisCount">質問 0/30（1講義あたり）</div>
-    <div id="jarvisHistory"><p>講義の途中で分からないところを聞いてください。直近10分の文字起こしと用語集をふまえて答えます。</p></div>
-    <div id="jarvisThinking"><span class="ring"></span><span>JARVIS 思考中<span class="dots"></span></span></div>
+    <div id="jarvisRef"></div>
+    <div id="jarvisHistory"><p>講義の途中で分からないところを聞いてください。直近10分の文字起こし（未確定の発話を含む）、表示中の資料、用語集をふまえて答えます。発展的な内容や詳しい解説も聞けます。</p></div>
+    <div id="jarvisThinking"><span class="ring"></span><span id="jarvisThinkingText">JARVIS 思考中<span class="dots"></span></span></div>
     <div class="drawer-foot">
+      <div class="jarvis-presets">
+        <button type="button" data-jarvis-preset="いまの説明をもっと詳しく教えて">もっと詳しく</button>
+        <button type="button" data-jarvis-preset="いまの内容を発展的に教えて">発展的に教えて</button>
+        <button type="button" data-jarvis-preset="いまの説明を分かりやすく言い換えて">言い換えて</button>
+      </div>
       <textarea id="jarvisInput" placeholder="質問を入力（例：この論理式の意味は？）"></textarea>
       <div class="row">
         <button id="jarvisSend">質問する</button>
         <button id="jarvisSettingsBtn">APIキー設定</button>
       </div>
       <div id="jarvisError"></div>
+      <div class="jarvis-privacy">質問・文字起こし・表示中の資料は、回答生成のため Gemini API のみに送信されます。</div>
     </div>
   </section>
     <div class="panel">
@@ -369,6 +384,7 @@ const IMPORTANCE = ["重要", "大事", "ポイント", "テストに出る", "�
 const state = {
   recording: false, startTime: null, timerId: null,
   finalText: "", sentences: [], sentenceTimes: [], hits: new Map(),
+  interimText: "", interimAt: 0,
   audioChunks: [], mediaRecorder: null, stream: null, recognition: null, recogWanted: false,
   questions: [],
   jarvis: { interactions: [], count: 0 },
@@ -379,14 +395,16 @@ const JARVIS_MAX_QUESTIONS = 30;      // 1講義あたりの上限
 const JARVIS_CONTEXT_MINUTES = 10;    // 送信する直近の文字起こし
 const JARVIS_CONTEXT_MAX_CHARS = 6000;
 const JARVIS_KEY_STORAGE = "jarvis_gemini_api_key";
+const JARVIS_MATERIAL_MAX_CHARS = 12000; // 資料テキストを文脈に入れる上限
+const JARVIS_FALLBACK_MODEL = "gemini-3.8-flash-lite"; // 混雑時のフォールバック（軽量モデル）
 // プロバイダ抽象化。Groq は設計だけ用意し、実装は Gemini 系統の動作確認後。
 const JARVIS_PROVIDERS = {
   gemini: {
     label: "Gemini API（gemini-3.8-flash）",
     model: "gemini-3.8-flash",
     implemented: true,
-    endpoint: key => "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=" + encodeURIComponent(key),
-    buildBody: text => ({ contents: [{ parts: [{ text }] }] }),
+    endpoint: (key, model) => "https://generativelanguage.googleapis.com/v1beta/models/" + (model || "gemini-3.8-flash") + ":generateContent?key=" + encodeURIComponent(key),
+    buildBody: (text, imagePart) => ({ contents: [{ parts: imagePart ? [{ text }, imagePart] : [{ text }] }] }),
     extract: data => data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts.map(p => p.text || "").join("")
   },
   groq: {
@@ -475,7 +493,41 @@ function buildJarvisContext() {
   }
   let text = recent.join("\n");
   if (text.length > JARVIS_CONTEXT_MAX_CHARS) text = text.slice(-JARVIS_CONTEXT_MAX_CHARS);
+  // 質問時点の未確定発話（まだ確定していない直近の話）も文脈に含める
+  const interim = cleanFillers(state.interimText || "");
+  if (interim && Date.now() - state.interimAt < 30000) {
+    text += (text ? "\n" : "") + "（直近の未確定の発話）" + interim;
+  }
   return text;
+}
+function currentMaterial() {
+  return state.materialOpenIndex >= 0 ? state.materials[state.materialOpenIndex] : null;
+}
+function buildJarvisMaterialText() {
+  const m = currentMaterial();
+  if (!m) return "";
+  if (m.kind === "image") {
+    return "【表示中の授業資料】画像ファイル「" + m.name + "」を添付しています。学生はこの画像を見ながら質問しています。\n";
+  }
+  if (m.textStatus === "done" && m.text) {
+    let t = m.text;
+    if (t.length > JARVIS_MATERIAL_MAX_CHARS) t = t.slice(0, JARVIS_MATERIAL_MAX_CHARS) + "\n（以下は長いため省略）";
+    return "【表示中の授業資料：「" + m.name + "」のテキスト（ページ番号つき）】\n" + t + "\n";
+  }
+  if (m.textStatus === "pending") {
+    return "【表示中の授業資料】PDF「" + m.name + "」を表示中ですが、テキスト抽出がまだ終わっていないため内容は渡せていません。\n";
+  }
+  return "【表示中の授業資料】PDF「" + m.name + "」を表示中ですが、テキストを抽出できなかったため内容は渡せていません。\n";
+}
+function renderJarvisRef() {
+  const el = $("jarvisRef");
+  if (!el) return;
+  const m = currentMaterial();
+  if (!m) { el.textContent = ""; return; }
+  if (m.kind === "image") { el.textContent = "資料を参照中：" + m.name + "（画像を添付して質問します）"; return; }
+  if (m.textStatus === "done" && m.text) { el.textContent = "資料を参照中：" + m.name + "（PDFテキスト " + m.text.length + "文字）"; return; }
+  if (m.textStatus === "pending") { el.innerHTML = '<span class="ref-ng">資料テキストを抽出中：' + escapeHtml(m.name) + "</span>"; return; }
+  el.innerHTML = '<span class="ref-ng">資料テキストを抽出できませんでした：' + escapeHtml(m.name) + "（質問には資料内容を含められません）</span>";
 }
 function buildJarvisGlossaryText() {
   const hitTerms = [...state.hits.values()].sort((a, b) => b.count - a.count).slice(0, 20);
@@ -483,10 +535,15 @@ function buildJarvisGlossaryText() {
   return lines.length ? lines.join("\n") : "（この講義で検出された用語はまだありません）";
 }
 function buildJarvisPrompt(question) {
-  return "あなたは大学の講義コンパニオン「Jarvis」です。講義中の学生の質問に、日本語で簡潔に答えてください。\n"
+  return "あなたは大学の講義コンパニオン「Jarvis」です。講義中の学生の質問に、日本語で答えてください。\n"
     + "【直近10分の講義の文字起こし】\n" + (buildJarvisContext() || "（文字起こしはまだありません）") + "\n"
+    + buildJarvisMaterialText()
     + "【講義で検出された用語と意味】\n" + buildJarvisGlossaryText() + "\n"
-    + "【ルール】講義の内容と上の用語集を根拠に答えること。文字起こしにない内容は推測で断定せず、「講義では触れられていません」と言うこと。数式は LaTeX ではなく読みやすい日本語で説明すること。回答は短めに。\n"
+    + "【ルール】\n"
+    + "・質問文の「いまの」「さっきの」「これ」等の指示表現は、文字起こしの末尾（直近の未確定の発話を含む）と表示中の資料を最優先で参照して解釈すること。\n"
+    + "・講義で述べられたことと表示中の資料の内容は、根拠として優先して答えること。文字起こしや資料にない内容を、講義で述べられたことのように書かないこと。\n"
+    + "・一般知識に基づく補足・発展や、詳しい解説も答えてよい。その場合は「講義内容」と「補足・発展」を区別して書くこと（例：見出しや「補足：」で分ける）。\n"
+    + "・数式は LaTeX ではなく読みやすい日本語で説明すること。回答は、詳しい解説を求められた場合を除き短めに。\n"
     + "【学生の質問】\n" + question;
 }
 function getJarvisApiKey() {
@@ -498,7 +555,7 @@ function renderJarvisCount() {
 function renderJarvisHistory() {
   const el = $("jarvisHistory");
   const items = state.jarvis.interactions;
-  if (!items.length) { el.innerHTML = "<p>講義の途中で分からないところを聞いてください。直近10分の文字起こしと用語集をふまえて答えます。</p>"; return; }
+  if (!items.length) { el.innerHTML = "<p>講義の途中で分からないところを聞いてください。直近10分の文字起こし（未確定の発話を含む）、表示中の資料、用語集をふまえて答えます。発展的な内容や詳しい解説も聞けます。</p>"; return; }
   el.innerHTML = items.map((it, i) =>
     '<div class="jq">Q: ' + escapeHtml(it.question) + "</div>"
     + '<div class="ja' + (it.unresolved ? " ja-unresolved" : "") + '">A: ' + escapeHtml(it.answer) + "</div>"
@@ -518,8 +575,86 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 function jarvisError(msg) { $("jarvisError").textContent = msg; }
-async function askJarvis() {
-  const q = $("jarvisInput").value.trim();
+function jarvisThinkingText(msg) {
+  const el = $("jarvisThinkingText");
+  if (el) el.innerHTML = msg + '<span class="dots"></span>';
+}
+function sleepMs(ms) { return new Promise(r => setTimeout(r, ms)); }
+// 未確定発話が確定するのを短く待つ（最大1.2秒）。確定しなくても未確定のまま文脈に入れる。
+async function waitInterimSettle() {
+  if (!state.interimText) return;
+  const before = state.sentences.length;
+  const t0 = Date.now();
+  while (Date.now() - t0 < 1200) {
+    if (!state.interimText || state.sentences.length > before) return;
+    await sleepMs(100);
+  }
+}
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(",")[1] || "");
+    r.onerror = () => reject(new Error("画像の読み込みに失敗しました。"));
+    r.readAsDataURL(file);
+  });
+}
+const JARVIS_RETRYABLE = [429, 500, 502, 503, 504];
+async function jarvisFetchOnce(provider, key, model, bodyObj) {
+  const res = await fetch(provider.endpoint(key, model), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(bodyObj)
+  });
+  if (!res.ok) {
+    const err = new Error("http " + res.status);
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  const answer = provider.extract(data);
+  if (!answer) { const e = new Error("empty"); e.status = 0; throw e; }
+  return answer;
+}
+async function jarvisCallWithRetry(provider, key, bodyObj) {
+  let lastErr = null;
+  // 本モデルで最大3回まで自動再試行（指数バックオフ）
+  for (let attempt = 0; attempt <= 3; attempt++) {
+    try {
+      if (attempt > 0) jarvisThinkingText("サーバー混雑のため再試行中（" + attempt + "回目）");
+      return await jarvisFetchOnce(provider, key, null, bodyObj);
+    } catch (e) {
+      lastErr = e;
+      const retryable = !e.status || JARVIS_RETRYABLE.includes(e.status);
+      if (!retryable || attempt === 3) break;
+      await sleepMs(1000 * Math.pow(2, attempt) + Math.random() * 300);
+    }
+  }
+  // 一時的なエラーなら、軽量モデルで1回だけ試す
+  if (lastErr && (!lastErr.status || JARVIS_RETRYABLE.includes(lastErr.status))) {
+    jarvisThinkingText("混雑のため軽量モデルで再試行中");
+    return await jarvisFetchOnce(provider, key, JARVIS_FALLBACK_MODEL, bodyObj);
+  }
+  throw lastErr;
+}
+function jarvisFriendlyError(e) {
+  const st = e && e.status;
+  if (st === 400 || st === 401 || st === 403) {
+    return "APIキーまたは設定の問題で送信できませんでした（エラー " + st + "）。「APIキー設定」でキーを確認してください。質問は入力欄に残してあります。";
+  }
+  if (st === 429) {
+    return "リクエストが多すぎるため制限されています（429）。少し待ってから再送してください。質問は入力欄に残してあります。";
+  }
+  if (st === 500 || st === 502 || st === 503 || st === 504) {
+    return "サーバーが混雑しています（エラー " + st + "）。自動再試行と軽量モデルでも駄目でした。少し待って再送してください。質問は入力欄に残してあります。";
+  }
+  if (!st) {
+    return "通信に失敗しました。ネットワークを確認して再送してください。質問は入力欄に残してあります。";
+  }
+  return "送信に失敗しました（エラー " + st + "）。少し待って再送してください。質問は入力欄に残してあります。";
+}
+async function askJarvis(presetText) {
+  const inputQ = $("jarvisInput").value.trim();
+  const q = presetText ? (inputQ ? inputQ + "（" + presetText + "）" : presetText) : inputQ;
   if (!q) { jarvisError("質問を入力してください。"); return; }
   if (state.jarvis.count >= JARVIS_MAX_QUESTIONS) { jarvisError("1講義あたりの上限（" + JARVIS_MAX_QUESTIONS + "問）に達しました。"); return; }
   const key = getJarvisApiKey();
@@ -529,20 +664,20 @@ async function askJarvis() {
   jarvisError("");
   $("jarvisSend").disabled = true;
   $("jarvisSend").textContent = "回答中…";
+  jarvisThinkingText("JARVIS 思考中");
   $("jarvisThinking").classList.add("on");
+  let failed = false;
   try {
-    const res = await fetch(provider.endpoint(key), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(provider.buildBody(buildJarvisPrompt(q)))
-    });
-    if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      throw new Error("APIエラー（" + res.status + "）" + (body ? "：" + body.slice(0, 200) : "") + "。キーの設定や無料枠の上限を確認してください。");
+    await waitInterimSettle();
+    // 表示中の画像資料はマルチモーダル入力で添付する
+    let imagePart = null;
+    const m = currentMaterial();
+    if (m && m.kind === "image" && m.file) {
+      const b64 = await readFileAsBase64(m.file);
+      imagePart = { inlineData: { mimeType: m.file.type || "image/png", data: b64 } };
     }
-    const data = await res.json();
-    const answer = provider.extract(data);
-    if (!answer) throw new Error("APIから回答が返ってきませんでした。");
+    const bodyObj = provider.buildBody(buildJarvisPrompt(q), imagePart);
+    const answer = await jarvisCallWithRetry(provider, key, bodyObj);
     const now = new Date();
     state.jarvis.interactions.push({
       question: q,
@@ -550,16 +685,20 @@ async function askJarvis() {
       at: now.toLocaleString("ja-JP"),
       unresolved: false
     });
-    state.jarvis.count++;
+    state.jarvis.count++; // 成功した質問だけ上限に数える
     $("jarvisInput").value = "";
     renderJarvisCount();
     renderJarvisHistory();
   } catch (e) {
-    jarvisError("質問の送信に失敗しました。" + (e && e.message ? "\n" + e.message : ""));
+    failed = true;
+    // 失敗した質問は入力欄に残してワンタップ再送できるようにする
+    $("jarvisInput").value = q;
+    jarvisError(jarvisFriendlyError(e));
   } finally {
     $("jarvisSend").disabled = false;
-    $("jarvisSend").textContent = "質問する";
+    $("jarvisSend").textContent = failed ? "再送する" : "質問する";
     $("jarvisThinking").classList.remove("on");
+    jarvisThinkingText("JARVIS 思考中");
   }
 }
 function openKeyModal() {
@@ -581,6 +720,8 @@ function startRecognition() {
       if (r.isFinal) { addSentence(r[0].transcript); }
       else interim += r[0].transcript;
     }
+    state.interimText = interim;
+    state.interimAt = Date.now();
     $("interim").textContent = interim;
   };
   rec.onend = () => { if (state.recogWanted) { try { rec.start(); } catch (e) {} } };
@@ -610,6 +751,7 @@ async function start() {
 
 function stop() {
   state.recogWanted = false;
+  state.interimText = "";
   if (state.recognition) { try { state.recognition.stop(); } catch (e) {} }
   if (state.mediaRecorder && state.mediaRecorder.state !== "inactive") state.mediaRecorder.stop();
   if (state.stream) state.stream.getTracks().forEach(t => t.stop());
@@ -631,16 +773,66 @@ function setMaterialsCollapsed(collapsed) {
   $("materialsControls").classList.toggle("collapsed", collapsed);
   $("materialsToggleBtn").textContent = collapsed ? "資料欄を開く" : "資料欄を折りたたむ";
 }
+let pdfJsPromise = null;
+function loadPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (!pdfJsPromise) {
+    pdfJsPromise = new Promise((resolve, reject) => {
+      const sc = document.createElement("script");
+      sc.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+      sc.onload = () => {
+        try {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+          resolve(window.pdfjsLib);
+        } catch (e) { reject(e); }
+      };
+      sc.onerror = () => reject(new Error("pdf.js の読み込みに失敗しました。"));
+      document.head.appendChild(sc);
+    });
+  }
+  return pdfJsPromise;
+}
+async function extractPdfText(material) {
+  material.textStatus = "pending";
+  renderMaterialsList(); renderJarvisRef();
+  try {
+    const pdfjs = await loadPdfJs();
+    const buf = await material.file.arrayBuffer();
+    const pdf = await pdfjs.getDocument({ data: buf }).promise;
+    const pages = [];
+    let total = 0;
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const tc = await page.getTextContent();
+      const line = tc.items.map(it => it.str).join(" ");
+      pages.push("【" + i + "ページ】" + line);
+      total += line.length;
+      if (total > 60000) { pages.push("（以下は長いため抽出を省略）"); break; }
+    }
+    material.text = pages.join("\n").trim();
+    material.textStatus = material.text ? "done" : "empty";
+  } catch (e) {
+    material.text = "";
+    material.textStatus = "failed";
+  }
+  renderMaterialsList(); renderJarvisRef();
+}
 function addMaterials(fileList) {
   let added = 0;
   for (const file of fileList) {
     if (!isMaterialFile(file)) continue;
-    state.materials.push({
+    const material = {
       name: file.name,
       kind: (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) ? "pdf" : "image",
       size: file.size,
-      url: URL.createObjectURL(file)
-    });
+      url: URL.createObjectURL(file),
+      file: file,
+      text: "",
+      textStatus: ""
+    };
+    state.materials.push(material);
+    if (material.kind === "pdf") extractPdfText(material); // 質問時に参照できるよう先に抽出しておく
     added++;
   }
   renderMaterialsList();
@@ -658,6 +850,8 @@ function renderMaterialsList() {
     '<li' + (i === state.materialOpenIndex ? ' class="active"' : "") + '>'
     + '<span class="mname">' + escapeHtml(m.name) + '</span>'
     + '<span class="msize">' + (m.kind === "pdf" ? "PDF" : "画像") + "・" + (m.size / 1024 / 1024).toFixed(2) + " MB</span>"
+    + (m.kind === "pdf" ? '<span class="mextract' + (m.textStatus === "done" ? "" : " ng") + '">'
+      + (m.textStatus === "done" ? "ジャービス参照可" : m.textStatus === "pending" ? "テキスト抽出中…" : "テキスト抽出不可") + "</span>" : "")
     + '<button data-open-material="' + i + '">開く</button>'
     + '<button data-remove-material="' + i + '">削除</button>'
     + "</li>"
@@ -685,6 +879,7 @@ function openMaterial(i) {
   $("materialViewer").classList.add("open");
   setMaterialsCollapsed(true);
   renderMaterialsList();
+  renderJarvisRef();
 }
 function closeMaterial() {
   state.materialOpenIndex = -1;
@@ -692,6 +887,7 @@ function closeMaterial() {
   $("materialFrame").removeAttribute("src");
   $("materialImg").removeAttribute("src");
   renderMaterialsList();
+  renderJarvisRef();
 }
 function removeMaterial(i) {
   const m = state.materials[i];
@@ -702,6 +898,7 @@ function removeMaterial(i) {
   if (state.materialOpenIndex > i) state.materialOpenIndex--;
   if (!state.materials.length) setMaterialsCollapsed(false);
   renderMaterialsList();
+  renderJarvisRef();
 }
 
 function download(name, blob) {
@@ -736,7 +933,11 @@ $("transcriptToggle").onclick = () => {
   $("transcriptPanel").classList.toggle("collapsed", !show);
   $("transcriptToggle").textContent = show ? "隠す" : "表示する";
 };
-$("jarvisSend").onclick = askJarvis;
+$("jarvisSend").onclick = () => askJarvis();
+document.querySelectorAll("[data-jarvis-preset]").forEach(btn => {
+  btn.onclick = () => askJarvis(btn.getAttribute("data-jarvis-preset"));
+});
+renderJarvisRef();
 $("jarvisSettingsBtn").onclick = openKeyModal;
 $("keySave").onclick = () => {
   const v = $("apiKeyInput").value.trim();
