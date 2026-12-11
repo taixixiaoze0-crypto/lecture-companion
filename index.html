@@ -192,6 +192,63 @@
     #jarvisHistory { font-size: 17px; padding: 12px 14px; }
     .drawer-head, .drawer-foot { padding: 12px 14px; }
   }
+
+  /* ===== PDF主領域化（2026-12-11 改修） =====
+     授業資料PDFを主領域として大きく、ブロックに入れず背景に浮かせる。
+     ジャービス質問応答は小さめの従属パネルへ。戻す場合は index-backup-20261211b.html */
+  .main-layout { display: grid; grid-template-columns: minmax(0, 2.35fr) minmax(340px, 1fr); gap: 18px; align-items: start; }
+  .side { min-width: 0; }
+  /* 資料ステージ自体は透明：パネル背景・枠・ブラケットなし */
+  #materialsPanel {
+    background: transparent; border: none; box-shadow: none; border-radius: 0;
+    padding: 0; min-width: 0; min-height: calc(100vh - 150px);
+  }
+  /* 操作部だけ小さな半透明の帯にまとめる */
+  .materials-controls {
+    position: relative;
+    background: rgba(3,16,28,0.58);
+    border: 1px solid rgba(160,235,255,0.45); border-radius: 4px;
+    box-shadow: 0 0 18px rgba(0,200,232,0.16), inset 0 0 30px rgba(0,160,200,0.05);
+    padding: 12px 16px;
+  }
+  .materials-controls h2 { font-size: 17px; margin: 0 0 8px; letter-spacing: 0.1em; color: #7df3ff; font-family: "Courier New", monospace; }
+  .materials-controls h2::before { content: "▸ "; color: #ffd54f; }
+  #materialsPanel.dragover { outline: 2px dashed #00e5ff; outline-offset: 4px; }
+  /* PDF／画像：背景に浮く。薄い影と発光の縁のみ */
+  #materialViewer { margin-top: 16px; }
+  .viewer-head { margin-bottom: 10px; }
+  #materialViewerTitle { text-shadow: 0 0 10px rgba(0,229,255,0.6); }
+  #materialFrame {
+    width: 100%; height: calc(100vh - 265px); min-height: 540px;
+    border: none; border-radius: 6px; background: #fff;
+    box-shadow: 0 22px 55px rgba(0,0,0,0.6), 0 0 0 1px rgba(160,235,255,0.28), 0 0 36px rgba(0,200,232,0.20);
+  }
+  #materialImg {
+    max-width: 100%; max-height: calc(100vh - 265px);
+    border: none; border-radius: 6px;
+    box-shadow: 0 22px 55px rgba(0,0,0,0.6), 0 0 0 1px rgba(160,235,255,0.28), 0 0 36px rgba(0,200,232,0.20);
+  }
+  /* ジャービスは小さめの従属パネル（入力・回答は使える大きさを維持） */
+  #jarvisDrawer { min-height: 0; }
+  .drawer-head { padding: 12px 16px; }
+  .drawer-head h2 { font-size: 21px; }
+  .jarvis-sub { font-size: 13px; }
+  .jarvis-emblem svg { width: 40px; height: 40px; }
+  #jarvisCount { font-size: 14px; padding: 8px 16px 0; }
+  #jarvisHistory { flex: none; max-height: 36vh; padding: 10px 16px; font-size: 16px; line-height: 1.65; }
+  #jarvisThinking { padding: 8px 16px; font-size: 15px; }
+  .drawer-foot { padding: 12px 16px; }
+  #jarvisInput { font-size: 16px; padding: 10px 12px; min-height: 62px; }
+  #jarvisSend { font-size: 17px; padding: 12px; }
+  #jarvisSettingsBtn { font-size: 14px; padding: 12px 16px; }
+  #jarvisError { font-size: 14px; }
+  @media (max-width: 900px) {
+    .main-layout { grid-template-columns: minmax(0, 1fr); }
+    #materialsPanel { min-height: 0; }
+    #materialFrame { height: 68vh; min-height: 420px; }
+    #materialImg { max-height: 68vh; }
+    #jarvisHistory { max-height: 50vh; }
+  }
 </style>
 </head>
 <body>
@@ -216,6 +273,26 @@
 </header>
 <div id="notice"></div>
 <main class="main-layout">
+    <div id="materialsPanel">
+      <div class="materials-controls">
+      <h2>授業資料</h2>
+      <div class="materials-row">
+        <button id="materialsAddBtn" type="button">資料を追加（PDF・画像）</button>
+        <input id="materialsInput" type="file" accept=".pdf,application/pdf,image/*" multiple hidden>
+        <span class="materials-note">ファイルはこのブラウザ内でのみ扱い、どこへも送信しません。ページを再読み込みすると消えます。ここへドラッグ＆ドロップでも追加できます。</span>
+      </div>
+      <ul id="materialsList"></ul>
+      </div>
+      <div id="materialViewer">
+        <div class="viewer-head">
+          <span id="materialViewerTitle"></span>
+          <button id="materialViewerClose" type="button">資料を閉じる</button>
+        </div>
+        <iframe id="materialFrame" title="授業資料（PDF）" style="display:none;"></iframe>
+        <img id="materialImg" alt="授業資料（画像）" style="display:none;">
+      </div>
+    </div>
+  <aside class="side">
   <section id="jarvisDrawer" aria-label="Jarvis 質問パネル">
     <div class="drawer-head">
       <div class="jarvis-emblem">
@@ -242,24 +319,6 @@
       <div id="jarvisError"></div>
     </div>
   </section>
-  <aside class="side">
-    <div id="materialsPanel">
-      <h2>授業資料</h2>
-      <div class="materials-row">
-        <button id="materialsAddBtn" type="button">資料を追加（PDF・画像）</button>
-        <input id="materialsInput" type="file" accept=".pdf,application/pdf,image/*" multiple hidden>
-        <span class="materials-note">ファイルはこのブラウザ内でのみ扱い、どこへも送信しません。ページを再読み込みすると消えます。ここへドラッグ＆ドロップでも追加できます。</span>
-      </div>
-      <ul id="materialsList"></ul>
-      <div id="materialViewer">
-        <div class="viewer-head">
-          <span id="materialViewerTitle"></span>
-          <button id="materialViewerClose" type="button">資料を閉じる</button>
-        </div>
-        <iframe id="materialFrame" title="授業資料（PDF）" style="display:none;"></iframe>
-        <img id="materialImg" alt="授業資料（画像）" style="display:none;">
-      </div>
-    </div>
     <div class="panel">
       <h2>用語注釈</h2>
       <div id="annotations"><p>まだ用語は検出されていません。</p></div>
@@ -707,7 +766,7 @@ if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
 /* ジャービス風背景（星点＋中央の核と放射状ビジュアライザーリング）と角ブラケット。
    録音中（body.recording）はリングの脈動を強める。既存機能には触れない装飾専用。 */
 (function () {
-  document.querySelectorAll("#jarvisDrawer, .panel, #materialsPanel").forEach(function (el) {
+  document.querySelectorAll("#jarvisDrawer, .panel").forEach(function (el) {
     ["tl", "tr", "bl", "br"].forEach(function (pos) {
       var s = document.createElement("span");
       s.className = "hud-corner " + pos;
