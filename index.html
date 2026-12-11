@@ -127,8 +127,8 @@
   .viewer-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
   #materialViewerTitle { flex: 1; font-size: 17px; color: #7df3ff; word-break: break-all; }
   #materialViewerClose { font-size: 15px; padding: 6px 16px; border-radius: 999px; background: transparent; color: #7df3ff; border: 1px solid rgba(0,200,232,0.6); }
-  #materialFrame { width: 100%; height: 62vh; border: 1px solid rgba(0,200,232,0.4); border-radius: 10px; background: #fff; }
-  #materialImg { max-width: 100%; max-height: 62vh; display: block; margin: 0 auto; border: 1px solid rgba(0,200,232,0.4); border-radius: 10px; background: #fff; }
+  #materialFrame { width: 100%; height: 100%; border: 1px solid rgba(0,200,232,0.4); border-radius: 10px; background: #fff; }
+  #materialImg { max-width: 100%; max-height: 100%; display: block; margin: 0 auto; border: 1px solid rgba(0,200,232,0.4); border-radius: 10px; background: #fff; }
   /* ===== ジャービス風背景レイヤー＋前面ブロック（2026-12-11 改修） =====
      背景：ダークネイビー＋星点＋薄いグリッド＋ティールの発光＋中央の核と放射状リング。
      ブロックは半透明にして背景が透けて見えるようにし、画面を覆い切らない。 */
@@ -187,15 +187,15 @@
   /* ===== PDF主領域化（2026-12-11 改修） =====
      授業資料PDFを主領域として大きく、ブロックに入れず背景に浮かせる。
      ジャービス質問応答は小さめの従属パネルへ。戻す場合は index-backup-20261211b.html */
-  .main-layout { display: grid; grid-template-columns: minmax(0, 2.35fr) minmax(340px, 1fr); gap: 18px; align-items: start; }
+  .main-layout { display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(320px, 1fr); gap: 18px; align-items: start; }
   .side { min-width: 0; }
   /* 資料ステージ自体は透明：パネル背景・枠・ブラケットなし */
   /* PDF枠を縦いっぱいに（2026-12-11 ざわ急ぎ指示）：非ステージ分は
      body上下padding 22px＋トップバー約64px＋その下余白10px＝約96pxのみ。
      dvh対応環境ではブラウザUI分も除いた実表示高さに追随する。 */
   :root {
-    --stage-height: max(540px, calc(100vh - 100px));
-    --stage-height: max(540px, calc(100dvh - 100px));
+    --stage-height: max(560px, calc(100vh - 86px));
+    --stage-height: max(560px, calc(100dvh - 86px));
   }
   #materialsPanel {
     background: transparent; border: none; box-shadow: none; border-radius: 0;
@@ -208,15 +208,21 @@
     background: rgba(3,16,28,0.58);
     border: 1px solid rgba(160,235,255,0.45); border-radius: 4px;
     box-shadow: 0 0 18px rgba(0,200,232,0.16), inset 0 0 30px rgba(0,160,200,0.05);
-    padding: 8px 14px;
+    padding: 7px 14px;
   }
   .materials-controls h2 { font-size: 15px; margin: 0 0 6px; letter-spacing: 0.1em; color: #7df3ff; font-family: "Courier New", monospace; }
   .materials-controls h2::before { content: "▸ "; color: #ffd54f; }
+  .materials-head { display: flex; align-items: center; gap: 12px; }
+  .materials-head h2 { flex: 1; margin: 0; }
+  #materialsToggleBtn { font-size: 14px; padding: 4px 14px; border-radius: 999px; background: transparent; color: #7df3ff; border: 1px solid rgba(0,200,232,0.6); cursor: pointer; }
+  /* 資料追加後は追加欄を折りたたんでPDFに場所を譲る（2026-12-11 ざわ指示） */
+  .materials-controls.collapsed .materials-row, .materials-controls.collapsed #materialsList { display: none; }
+  .materials-controls.collapsed { padding: 5px 14px; }
   #materialsPanel.dragover { outline: 2px dashed #00e5ff; outline-offset: 4px; }
   /* PDF／画像：背景に浮く。薄い影と発光の縁のみ */
-  #materialViewer { margin-top: 10px; flex: 1; min-height: 0; }
+  #materialViewer { margin-top: 6px; flex: 1; min-height: 0; }
   #materialViewer.open { display: flex; flex-direction: column; }
-  .viewer-head { margin-bottom: 6px; }
+  .viewer-head { margin-bottom: 4px; }
   #materialViewerTitle { text-shadow: 0 0 10px rgba(0,229,255,0.6); }
   #materialFrame {
     width: 100%; flex: 1; min-height: 0; height: auto;
@@ -246,8 +252,8 @@
     .main-layout { grid-template-columns: minmax(0, 1fr); }
     #materialsPanel { height: auto; min-height: 0; }
     #materialViewer { flex: none; }
-    #materialFrame { flex: none; height: 82vh; height: 82dvh; min-height: 420px; }
-    #materialImg { max-height: 82vh; max-height: 82dvh; }
+    #materialFrame { flex: none; height: 88vh; height: 88dvh; min-height: 460px; }
+    #materialImg { max-height: 88vh; max-height: 88dvh; }
     #jarvisDrawer { height: auto; }
     #jarvisHistory { flex: none; max-height: 50vh; }
   }
@@ -275,8 +281,11 @@
 <div id="notice"></div>
 <main class="main-layout">
     <div id="materialsPanel">
-      <div class="materials-controls">
-      <h2>授業資料</h2>
+      <div class="materials-controls" id="materialsControls">
+      <div class="materials-head">
+        <h2>授業資料</h2>
+        <button id="materialsToggleBtn" type="button">資料欄を折りたたむ</button>
+      </div>
       <div class="materials-row">
         <button id="materialsAddBtn" type="button">資料を追加（PDF・画像）</button>
         <input id="materialsInput" type="file" accept=".pdf,application/pdf,image/*" multiple hidden>
@@ -618,6 +627,10 @@ function stop() {
 function isMaterialFile(file) {
   return file.type === "application/pdf" || file.type.startsWith("image/") || /\.pdf$/i.test(file.name);
 }
+function setMaterialsCollapsed(collapsed) {
+  $("materialsControls").classList.toggle("collapsed", collapsed);
+  $("materialsToggleBtn").textContent = collapsed ? "資料欄を開く" : "資料欄を折りたたむ";
+}
 function addMaterials(fileList) {
   let added = 0;
   for (const file of fileList) {
@@ -631,6 +644,7 @@ function addMaterials(fileList) {
     added++;
   }
   renderMaterialsList();
+  if (added > 0) setMaterialsCollapsed(true); // 追加後は欄を折りたたんでPDF表示に場所を譲る
   if (added > 0 && state.materialOpenIndex === -1) openMaterial(state.materials.length - added);
   return added;
 }
@@ -669,6 +683,7 @@ function openMaterial(i) {
     img.src = m.url; img.style.display = "block";
   }
   $("materialViewer").classList.add("open");
+  setMaterialsCollapsed(true);
   renderMaterialsList();
 }
 function closeMaterial() {
@@ -685,6 +700,7 @@ function removeMaterial(i) {
   state.materials.splice(i, 1);
   if (state.materialOpenIndex === i) { closeMaterial(); return; }
   if (state.materialOpenIndex > i) state.materialOpenIndex--;
+  if (!state.materials.length) setMaterialsCollapsed(false);
   renderMaterialsList();
 }
 
@@ -695,6 +711,8 @@ function download(name, blob) {
 }
 $("recBtn").onclick = () => { if (state.recording) stop(); else start(); };
 $("materialsAddBtn").onclick = () => $("materialsInput").click();
+$("materialsToggleBtn").onclick = () =>
+  setMaterialsCollapsed(!$("materialsControls").classList.contains("collapsed"));
 $("materialsInput").addEventListener("change", e => {
   addMaterials(e.target.files);
   e.target.value = ""; // 同じファイルを続けて選べるようにする
