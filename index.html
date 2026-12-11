@@ -9,12 +9,12 @@
   * { box-sizing: border-box; }
   body {
     font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
-    margin: 0; padding: 18px; line-height: 1.6; min-height: 100vh;
+    margin: 0; padding: 10px 18px 12px; line-height: 1.6; min-height: 100vh;
     background: #020a12;
     color: #d9f6ff;
   }
   /* トップバー：J.A.R.V.I.S. がデフォルトの顔 */
-  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
   .brand { display: flex; align-items: center; gap: 14px; }
   .brand h1 { font-size: 34px; margin: 0; letter-spacing: 0.18em; color: #7df3ff; text-shadow: 0 0 16px rgba(0,229,255,0.85); font-family: "Courier New", monospace; line-height: 1.1; }
   .brand .sub { font-size: 15px; color: #8fd8e8; letter-spacing: 0.1em; }
@@ -190,7 +190,13 @@
   .main-layout { display: grid; grid-template-columns: minmax(0, 2.35fr) minmax(340px, 1fr); gap: 18px; align-items: start; }
   .side { min-width: 0; }
   /* 資料ステージ自体は透明：パネル背景・枠・ブラケットなし */
-  :root { --stage-height: max(600px, calc(100vh - 150px)); }
+  /* PDF枠を縦いっぱいに（2026-12-11 ざわ急ぎ指示）：非ステージ分は
+     body上下padding 22px＋トップバー約64px＋その下余白10px＝約96pxのみ。
+     dvh対応環境ではブラウザUI分も除いた実表示高さに追随する。 */
+  :root {
+    --stage-height: max(540px, calc(100vh - 100px));
+    --stage-height: max(540px, calc(100dvh - 100px));
+  }
   #materialsPanel {
     background: transparent; border: none; box-shadow: none; border-radius: 0;
     padding: 0; min-width: 0; height: var(--stage-height);
@@ -202,15 +208,15 @@
     background: rgba(3,16,28,0.58);
     border: 1px solid rgba(160,235,255,0.45); border-radius: 4px;
     box-shadow: 0 0 18px rgba(0,200,232,0.16), inset 0 0 30px rgba(0,160,200,0.05);
-    padding: 12px 16px;
+    padding: 8px 14px;
   }
-  .materials-controls h2 { font-size: 17px; margin: 0 0 8px; letter-spacing: 0.1em; color: #7df3ff; font-family: "Courier New", monospace; }
+  .materials-controls h2 { font-size: 15px; margin: 0 0 6px; letter-spacing: 0.1em; color: #7df3ff; font-family: "Courier New", monospace; }
   .materials-controls h2::before { content: "▸ "; color: #ffd54f; }
   #materialsPanel.dragover { outline: 2px dashed #00e5ff; outline-offset: 4px; }
   /* PDF／画像：背景に浮く。薄い影と発光の縁のみ */
-  #materialViewer { margin-top: 16px; flex: 1; min-height: 0; }
+  #materialViewer { margin-top: 10px; flex: 1; min-height: 0; }
   #materialViewer.open { display: flex; flex-direction: column; }
-  .viewer-head { margin-bottom: 10px; }
+  .viewer-head { margin-bottom: 6px; }
   #materialViewerTitle { text-shadow: 0 0 10px rgba(0,229,255,0.6); }
   #materialFrame {
     width: 100%; flex: 1; min-height: 0; height: auto;
@@ -240,8 +246,8 @@
     .main-layout { grid-template-columns: minmax(0, 1fr); }
     #materialsPanel { height: auto; min-height: 0; }
     #materialViewer { flex: none; }
-    #materialFrame { flex: none; height: 68vh; min-height: 420px; }
-    #materialImg { max-height: 68vh; }
+    #materialFrame { flex: none; height: 82vh; height: 82dvh; min-height: 420px; }
+    #materialImg { max-height: 82vh; max-height: 82dvh; }
     #jarvisDrawer { height: auto; }
     #jarvisHistory { flex: none; max-height: 50vh; }
   }
