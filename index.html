@@ -43,15 +43,6 @@
     border-color: rgba(255,138,128,0.8);
     box-shadow: 0 0 18px rgba(229,57,53,0.55);
   }
-  /* 質問ボタン（モダンなピル型グラデーション） */
-  #jarvisBtn {
-    font-size: 19px; font-weight: bold; letter-spacing: 0.06em;
-    padding: 13px 34px; border-radius: 999px; border: none;
-    background: linear-gradient(135deg, #00e5ff 0%, #0097b2 55%, #006a8a 100%);
-    color: #02141c;
-    box-shadow: 0 6px 20px rgba(0,200,232,0.45), inset 0 1px 0 rgba(255,255,255,0.55);
-  }
-  #jarvisBtn:hover { box-shadow: 0 8px 26px rgba(0,229,255,0.65), inset 0 1px 0 rgba(255,255,255,0.6); }
   .notice { background: rgba(255,193,7,0.14); color: #ffe082; border: 1px solid rgba(255,193,7,0.45); padding: 10px 14px; border-radius: 10px; margin: 10px 0; font-size: 16px; }
   /* メインレイアウト：左がジャービス（主役）、右が従属パネル */
   .main-layout { display: flex; gap: 18px; align-items: stretch; flex-wrap: wrap; }
@@ -199,9 +190,11 @@
   .main-layout { display: grid; grid-template-columns: minmax(0, 2.35fr) minmax(340px, 1fr); gap: 18px; align-items: start; }
   .side { min-width: 0; }
   /* 資料ステージ自体は透明：パネル背景・枠・ブラケットなし */
+  :root { --stage-height: max(600px, calc(100vh - 150px)); }
   #materialsPanel {
     background: transparent; border: none; box-shadow: none; border-radius: 0;
-    padding: 0; min-width: 0; min-height: calc(100vh - 150px);
+    padding: 0; min-width: 0; height: var(--stage-height);
+    display: flex; flex-direction: column;
   }
   /* 操作部だけ小さな半透明の帯にまとめる */
   .materials-controls {
@@ -215,27 +208,28 @@
   .materials-controls h2::before { content: "▸ "; color: #ffd54f; }
   #materialsPanel.dragover { outline: 2px dashed #00e5ff; outline-offset: 4px; }
   /* PDF／画像：背景に浮く。薄い影と発光の縁のみ */
-  #materialViewer { margin-top: 16px; }
+  #materialViewer { margin-top: 16px; flex: 1; min-height: 0; }
+  #materialViewer.open { display: flex; flex-direction: column; }
   .viewer-head { margin-bottom: 10px; }
   #materialViewerTitle { text-shadow: 0 0 10px rgba(0,229,255,0.6); }
   #materialFrame {
-    width: 100%; height: calc(100vh - 265px); min-height: 540px;
+    width: 100%; flex: 1; min-height: 0; height: auto;
     border: none; border-radius: 6px; background: #fff;
     box-shadow: 0 22px 55px rgba(0,0,0,0.6), 0 0 0 1px rgba(160,235,255,0.28), 0 0 36px rgba(0,200,232,0.20);
   }
   #materialImg {
-    max-width: 100%; max-height: calc(100vh - 265px);
+    max-width: 100%; max-height: 100%; min-height: 0; margin: auto; object-fit: contain;
     border: none; border-radius: 6px;
     box-shadow: 0 22px 55px rgba(0,0,0,0.6), 0 0 0 1px rgba(160,235,255,0.28), 0 0 36px rgba(0,200,232,0.20);
   }
   /* ジャービスは小さめの従属パネル（入力・回答は使える大きさを維持） */
-  #jarvisDrawer { min-height: 0; }
+  #jarvisDrawer { height: var(--stage-height); min-height: 0; }
   .drawer-head { padding: 12px 16px; }
   .drawer-head h2 { font-size: 21px; }
   .jarvis-sub { font-size: 13px; }
   .jarvis-emblem svg { width: 40px; height: 40px; }
   #jarvisCount { font-size: 14px; padding: 8px 16px 0; }
-  #jarvisHistory { flex: none; max-height: 36vh; padding: 10px 16px; font-size: 16px; line-height: 1.65; }
+  #jarvisHistory { flex: 1; min-height: 0; max-height: none; padding: 10px 16px; font-size: 16px; line-height: 1.65; }
   #jarvisThinking { padding: 8px 16px; font-size: 15px; }
   .drawer-foot { padding: 12px 16px; }
   #jarvisInput { font-size: 16px; padding: 10px 12px; min-height: 62px; }
@@ -244,10 +238,12 @@
   #jarvisError { font-size: 14px; }
   @media (max-width: 900px) {
     .main-layout { grid-template-columns: minmax(0, 1fr); }
-    #materialsPanel { min-height: 0; }
-    #materialFrame { height: 68vh; min-height: 420px; }
+    #materialsPanel { height: auto; min-height: 0; }
+    #materialViewer { flex: none; }
+    #materialFrame { flex: none; height: 68vh; min-height: 420px; }
     #materialImg { max-height: 68vh; }
-    #jarvisHistory { max-height: 50vh; }
+    #jarvisDrawer { height: auto; }
+    #jarvisHistory { flex: none; max-height: 50vh; }
   }
 </style>
 </head>
@@ -268,7 +264,6 @@
   <div class="top-actions">
     <span class="status"><span id="recDot"></span>状態：<span id="status">停止中</span>　経過：<span id="elapsed">00:00</span></span>
     <button id="recBtn" type="button">● 録音開始</button>
-    <button id="jarvisBtn" type="button">Jarvisに質問する</button>
   </div>
 </header>
 <div id="notice"></div>
@@ -552,13 +547,6 @@ async function askJarvis() {
     $("jarvisThinking").classList.remove("on");
   }
 }
-function openJarvis() {
-  // Jarvis はデフォルトの顔（常時表示）。質問ボタンは入力欄へ誘導する。
-  renderJarvisCount();
-  renderJarvisHistory();
-  $("jarvisDrawer").scrollIntoView({ behavior: "smooth", block: "start" });
-  $("jarvisInput").focus();
-}
 function openKeyModal() {
   $("apiKeyInput").value = getJarvisApiKey();
   $("keyStatus").textContent = getJarvisApiKey() ? "キーが保存されています。" : "";
@@ -669,7 +657,7 @@ function openMaterial(i) {
   const frame = $("materialFrame"), img = $("materialImg");
   if (m.kind === "pdf") {
     img.style.display = "none"; img.removeAttribute("src");
-    frame.src = m.url; frame.style.display = "block";
+    frame.src = m.url + "#toolbar=0&navpanes=0&scrollbar=1&view=FitH"; frame.style.display = "block";
   } else {
     frame.style.display = "none"; frame.removeAttribute("src");
     img.src = m.url; img.style.display = "block";
@@ -717,7 +705,6 @@ materialsPanelEl.addEventListener("drop", e => {
 renderMaterialsList();
 renderJarvisCount();
 renderJarvisHistory();
-$("jarvisBtn").onclick = openJarvis;
 $("transcriptToggle").onclick = () => {
   const body = $("transcriptBody");
   const show = !body.classList.contains("show");
