@@ -195,7 +195,7 @@
   /* ===== PDF主領域化（2026-12-11 改修） =====
      授業資料PDFを主領域として大きく、ブロックに入れず背景に浮かせる。
      ジャービス質問応答は小さめの従属パネルへ。戻す場合は index-backup-20261211b.html */
-  .main-layout { display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(320px, 1fr); gap: 18px; align-items: start; }
+  .main-layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(400px, 1fr); gap: 16px; align-items: start; }
   .side { min-width: 0; }
   /* 資料ステージ自体は透明：パネル背景・枠・ブラケットなし */
   /* PDF枠を縦いっぱいに（2026-12-11 ざわ急ぎ指示）：非ステージ分は
@@ -244,18 +244,38 @@
   }
   /* ジャービスは小さめの従属パネル（入力・回答は使える大きさを維持） */
   #jarvisDrawer { height: var(--stage-height); min-height: 0; }
-  .drawer-head { padding: 12px 16px; }
+  .drawer-head { padding: 8px 16px; }
   .drawer-head h2 { font-size: 21px; }
   .jarvis-sub { font-size: 13px; }
   .jarvis-emblem svg { width: 40px; height: 40px; }
-  #jarvisCount { font-size: 14px; padding: 8px 16px 0; }
-  #jarvisHistory { flex: 1; min-height: 0; max-height: none; padding: 10px 16px; font-size: 16px; line-height: 1.65; }
+  #jarvisCount { font-size: 13px; padding: 5px 16px 0; }
+  #jarvisHistory { flex: 1; min-height: 0; max-height: none; padding: 12px 18px; font-size: 17.5px; line-height: 1.7; }
   #jarvisThinking { padding: 8px 16px; font-size: 15px; }
   .drawer-foot { padding: 12px 16px; }
-  #jarvisInput { font-size: 16px; padding: 10px 12px; min-height: 62px; }
+  #jarvisInput { font-size: 17px; padding: 12px 14px; min-height: 84px; }
   #jarvisSend { font-size: 17px; padding: 12px; }
   #jarvisSettingsBtn { font-size: 14px; padding: 12px 16px; }
   #jarvisError { font-size: 14px; }
+
+  /* ===== チャット主役化（2026-12-11 ざわ感想） =====
+     用語注釈・文字起こし・質問リストは基本非表示の折りたたみ帯に格納し、
+     画面はチャットとPDFに譲る。内部処理（文字起こし・用語検出）は継続。 */
+  .aux-bar { position: relative; z-index: 1; margin-top: 10px; }
+  .aux-toggles { display: flex; gap: 8px; flex-wrap: wrap; }
+  .aux-toggles button { font-size: 13px; padding: 5px 14px; border-radius: 999px; background: rgba(3,16,28,0.58); color: #8fd8e8; border: 1px solid rgba(0,200,232,0.45); cursor: pointer; }
+  .aux-toggles button:hover { color: #7df3ff; box-shadow: 0 0 10px rgba(0,229,255,0.35); }
+  .aux-toggles button.open { color: #02141c; background: linear-gradient(135deg, #00e5ff, #0097b2); border-color: transparent; font-weight: bold; }
+  .aux-body { display: none; margin-top: 10px; }
+  .aux-body.open { display: block; }
+  .aux-body .panel { max-height: 46vh; overflow-y: auto; }
+  /* リロード復元・録音再開バナー */
+  #resumeBanner { display: none; position: relative; z-index: 1; margin: 0 0 10px; padding: 12px 16px;
+    background: rgba(255,193,7,0.14); border: 1px solid rgba(255,193,7,0.55); border-radius: 4px;
+    color: #ffe082; font-size: 16px; align-items: center; gap: 14px; flex-wrap: wrap; }
+  #resumeBanner.show { display: flex; }
+  #resumeBtn { font-size: 18px; font-weight: bold; padding: 12px 30px; border-radius: 999px; border: none;
+    background: linear-gradient(135deg, #ffd54f, #ff8f00); color: #2a1a00;
+    box-shadow: 0 6px 22px rgba(255,160,0,0.45); }
   @media (max-width: 900px) {
     .main-layout { grid-template-columns: minmax(0, 1fr); }
     #materialsPanel { height: auto; min-height: 0; }
@@ -263,7 +283,7 @@
     #materialFrame { flex: none; height: 88vh; height: 88dvh; min-height: 460px; }
     #materialImg { max-height: 88vh; max-height: 88dvh; }
     #jarvisDrawer { height: auto; }
-    #jarvisHistory { flex: none; max-height: 50vh; }
+    #jarvisHistory { flex: none; max-height: 62vh; max-height: 62dvh; min-height: 240px; }
   }
 </style>
 </head>
@@ -287,6 +307,7 @@
   </div>
 </header>
 <div id="notice"></div>
+<div id="resumeBanner"><span id="resumeText">前回の講義状態を復元しました。録音が途切れています。</span><button id="resumeBtn" type="button">● 録音を再開</button></div>
 <main class="main-layout">
     <div id="materialsPanel">
       <div class="materials-controls" id="materialsControls">
@@ -344,10 +365,21 @@
       <div class="jarvis-privacy">質問・文字起こし・表示中の資料は、回答生成のため Gemini API のみに送信されます。</div>
     </div>
   </section>
+  </aside>
+</main>
+<section class="aux-bar" aria-label="補助パネル（基本非表示）">
+  <div class="aux-toggles">
+    <button type="button" data-aux="auxAnnotations">用語注釈</button>
+    <button type="button" data-aux="auxTranscript">文字起こし</button>
+    <button type="button" data-aux="auxQuestions">質問リスト・ダウンロード</button>
+  </div>
+  <div class="aux-body" id="auxAnnotations">
     <div class="panel">
       <h2>用語注釈</h2>
       <div id="annotations"><p>まだ用語は検出されていません。</p></div>
     </div>
+  </div>
+  <div class="aux-body" id="auxTranscript">
     <div class="panel collapsed" id="transcriptPanel">
       <h2>文字起こし（ライブ）<button id="transcriptToggle" type="button">表示する</button></h2>
       <div id="transcriptBody">
@@ -355,16 +387,19 @@
         <div id="interim"></div>
       </div>
     </div>
+  </div>
+  <div class="aux-body" id="auxQuestions">
     <div class="panel">
       <h2>質問リスト（停止後に自動生成）</h2>
       <div id="questions">まだ生成されていません。</div>
       <div class="dl">
         <button id="dlLog" disabled>講義ログをダウンロード</button>
         <button id="dlAudio" disabled>録音音声をダウンロード</button>
+        <button id="clearStateBtn" type="button">新規講義（保存状態をクリア）</button>
       </div>
     </div>
-  </aside>
-</main>
+  </div>
+</section>
 <div id="keyModal" role="dialog" aria-label="APIキー設定">
   <div class="modal-box">
     <h3>Gemini APIキー設定</h3>
@@ -388,7 +423,8 @@ const state = {
   audioChunks: [], mediaRecorder: null, stream: null, recognition: null, recogWanted: false,
   questions: [],
   jarvis: { interactions: [], count: 0 },
-  materials: [], materialOpenIndex: -1
+  materials: [], materialOpenIndex: -1,
+  chunkSeq: 0, pendingResume: false
 };
 // --- Jarvis（試作・第1歩：授業内の質問応答のみ） ---
 const JARVIS_MAX_QUESTIONS = 30;      // 1講義あたりの上限
@@ -424,6 +460,136 @@ function fmtElapsed(ms) {
   return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
 }
 function notice(msg) { $("notice").innerHTML = msg ? '<div class="notice">' + msg + "</div>" : ""; }
+// --- 講義状態の永続化（リロード耐性） ---
+// リロードでマイクとMediaRecorderは止まるため録音そのものは維持できない。
+// 代わりに文字起こし・ジャービス履歴・録音済み音声を保存し、復元＋録音の自動再開で途切れを最小化する。
+const LECTURE_STATE_STORAGE = "companion_lecture_state_v1";
+let saveTimer = null;
+function saveState() {
+  try {
+    localStorage.setItem(LECTURE_STATE_STORAGE, JSON.stringify({
+      savedAt: Date.now(),
+      wasRecording: state.recording,
+      startTime: state.startTime,
+      sentences: state.sentences,
+      sentenceTimes: state.sentenceTimes,
+      hits: [...state.hits.values()],
+      jarvis: state.jarvis,
+      questions: state.questions,
+      chunkSeq: state.chunkSeq
+    }));
+  } catch (e) { /* 容量超過等は無視（録音・質問は継続） */ }
+}
+function scheduleSave() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => { saveTimer = null; saveState(); }, 1500);
+}
+function idbOpen() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open("companion-db", 1);
+    req.onupgradeneeded = () => { req.result.createObjectStore("audioChunks", { keyPath: "seq" }); };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbPutChunk(seq, blob) {
+  try {
+    const db = await idbOpen();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("audioChunks", "readwrite");
+      tx.objectStore("audioChunks").put({ seq: seq, blob: blob });
+      tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch (e) { /* 保存失敗でも録音は継続 */ }
+}
+async function idbGetChunks() {
+  try {
+    const db = await idbOpen();
+    const rows = await new Promise((resolve, reject) => {
+      const req = db.transaction("audioChunks", "readonly").objectStore("audioChunks").getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return rows.sort((a, b) => a.seq - b.seq).map(r => r.blob);
+  } catch (e) { return []; }
+}
+async function idbClearChunks() {
+  try {
+    const db = await idbOpen();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("audioChunks", "readwrite");
+      tx.objectStore("audioChunks").clear();
+      tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch (e) {}
+}
+window.addEventListener("beforeunload", () => { saveState(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    saveState();
+    if (state.mediaRecorder && state.mediaRecorder.state === "recording") {
+      try { state.mediaRecorder.requestData(); } catch (e) {}
+    }
+  }
+});
+async function restoreState() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(LECTURE_STATE_STORAGE) || "null"); } catch (e) {}
+  if (!saved || (!saved.sentences?.length && !saved.jarvis?.interactions?.length && !saved.wasRecording)) return;
+  state.sentences = saved.sentences || [];
+  state.sentenceTimes = saved.sentenceTimes || [];
+  state.finalText = state.sentences.map(t => t + "\n").join("");
+  state.hits = new Map((saved.hits || []).map(h => [h.term, h]));
+  state.jarvis = saved.jarvis || { interactions: [], count: 0 };
+  state.questions = saved.questions || [];
+  state.startTime = saved.startTime || null;
+  state.chunkSeq = saved.chunkSeq || 0;
+  state.audioChunks = await idbGetChunks();
+  if (state.chunkSeq < state.audioChunks.length) state.chunkSeq = state.audioChunks.length;
+  $("transcript").textContent = state.finalText;
+  renderAnnotations();
+  renderJarvisCount();
+  renderJarvisHistory();
+  if (state.questions.length) $("questions").textContent = state.questions.join("\n");
+  if (state.sentences.length || state.audioChunks.length) { $("dlLog").disabled = false; $("dlAudio").disabled = false; }
+  if (state.startTime) $("elapsed").textContent = fmtElapsed(Date.now() - state.startTime);
+  notice("前回の講義状態を復元しました（文字起こし・ジャービス履歴・録音済み音声）。資料（PDF・画像）は再追加が必要です。");
+  if (saved.wasRecording) {
+    // 途切れた区間を文字起こし内に残す
+    const gap = "（リロードにより録音が途切れた区間があります）";
+    state.sentences.push(gap);
+    state.sentenceTimes.push(Date.now());
+    state.finalText += gap + "\n";
+    $("transcript").textContent = state.finalText;
+    state.pendingResume = true;
+    saveState();
+    const ok = await start(true); // マイク許可済みなら自動再開
+    if (!ok) {
+      $("resumeBanner").classList.add("show");
+      $("recBtn").textContent = "● 録音を再開";
+    }
+  }
+}
+async function clearSavedState() {
+  if (state.recording) stop();
+  try { localStorage.removeItem(LECTURE_STATE_STORAGE); } catch (e) {}
+  await idbClearChunks();
+  state.sentences = []; state.sentenceTimes = []; state.finalText = "";
+  state.hits = new Map(); state.jarvis = { interactions: [], count: 0 };
+  state.questions = []; state.audioChunks = []; state.chunkSeq = 0;
+  state.startTime = null; state.pendingResume = false;
+  $("transcript").textContent = ""; $("interim").textContent = "";
+  $("questions").textContent = "まだ生成されていません。";
+  $("elapsed").textContent = "00:00"; $("status").textContent = "停止中";
+  $("dlLog").disabled = true; $("dlAudio").disabled = true;
+  $("resumeBanner").classList.remove("show");
+  renderAnnotations(); renderJarvisCount(); renderJarvisHistory();
+  notice("保存状態をクリアしました。新規講義を開始できます。");
+}
+
 
 function cleanFillers(t) {
   return t
@@ -449,6 +615,7 @@ function addSentence(text) {
     }
   }
   renderAnnotations();
+  scheduleSave();
 }
 function renderAnnotations() {
   const el = $("annotations");
@@ -689,6 +856,7 @@ async function askJarvis(presetText) {
     $("jarvisInput").value = "";
     renderJarvisCount();
     renderJarvisHistory();
+    saveState();
   } catch (e) {
     failed = true;
     // 失敗した質問は入力欄に残してワンタップ再送できるようにする
@@ -730,23 +898,38 @@ function startRecognition() {
   try { rec.start(); } catch (e) {}
 }
 
-async function start() {
+async function start(resume) {
   notice("");
   try {
     state.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (e) {
     notice("マイクが使えませんでした（" + e.name + "）。ブラウザのマイク許可を確認してください。");
-    return;
+    return false;
   }
-  state.audioChunks = [];
+  if (!resume && !state.pendingResume) {
+    // 新規開始：前回の録音音声を上書きする（文字起こし等のクリアは「新規講義」ボタン）
+    state.audioChunks = []; state.chunkSeq = 0;
+    idbClearChunks();
+  }
+  state.pendingResume = false;
+  $("resumeBanner").classList.remove("show");
   state.mediaRecorder = new MediaRecorder(state.stream);
-  state.mediaRecorder.ondataavailable = e => { if (e.data.size > 0) state.audioChunks.push(e.data); };
-  state.mediaRecorder.start(30000);
+  state.mediaRecorder.ondataavailable = e => {
+    if (e.data.size > 0) {
+      state.audioChunks.push(e.data);
+      idbPutChunk(state.chunkSeq++, e.data); // チャンクごとに保存しリロードでも失わない
+      scheduleSave();
+    }
+  };
+  state.mediaRecorder.start(10000);
   startRecognition();
-  state.recording = true; state.startTime = Date.now();
+  state.recording = true;
+  if (!resume || !state.startTime) state.startTime = Date.now();
+  saveState();
   $("status").textContent = "録音中";
   document.body.classList.add("recording"); $("recBtn").textContent = "■ 停止";
   state.timerId = setInterval(() => { $("elapsed").textContent = fmtElapsed(Date.now() - state.startTime); }, 500);
+  return true;
 }
 
 function stop() {
@@ -763,6 +946,7 @@ function stop() {
   $("questions").textContent = qs.length ? qs.join("\n") : "（生成できる項目がありませんでした）";
   $("dlLog").disabled = false; $("dlAudio").disabled = false;
   state.questions = qs;
+  saveState();
 }
 
 // --- 授業資料（ざわがアップロードしてページ内で開く。ブラウザ内のみで扱う） ---
@@ -906,7 +1090,11 @@ function download(name, blob) {
   a.href = URL.createObjectURL(blob); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-$("recBtn").onclick = () => { if (state.recording) stop(); else start(); };
+$("recBtn").onclick = () => { if (state.recording) stop(); else start(state.pendingResume); };
+$("resumeBtn").onclick = async () => { if (await start(true)) $("resumeBanner").classList.remove("show"); };
+$("clearStateBtn").onclick = () => {
+  if (confirm("保存された講義状態（文字起こし・ジャービス履歴・録音音声）を消して新規講義を始めますか？")) clearSavedState();
+};
 $("materialsAddBtn").onclick = () => $("materialsInput").click();
 $("materialsToggleBtn").onclick = () =>
   setMaterialsCollapsed(!$("materialsControls").classList.contains("collapsed"));
@@ -933,6 +1121,21 @@ $("transcriptToggle").onclick = () => {
   $("transcriptPanel").classList.toggle("collapsed", !show);
   $("transcriptToggle").textContent = show ? "隠す" : "表示する";
 };
+
+// 補助パネル（用語注釈・文字起こし・質問リスト）の開閉。基本は非表示。
+document.querySelectorAll("[data-aux]").forEach(function (btn) {
+  btn.onclick = function () {
+    var body = document.getElementById(btn.getAttribute("data-aux"));
+    var open = body.classList.toggle("open");
+    btn.classList.toggle("open", open);
+    // 文字起こし帯を開いたら、既存トグル側も表示状態にそろえる
+    if (open && btn.getAttribute("data-aux") === "auxTranscript") {
+      var tb = document.getElementById("transcriptBody");
+      if (!tb.classList.contains("show")) document.getElementById("transcriptToggle").click();
+    }
+  };
+});
+
 $("jarvisSend").onclick = () => askJarvis();
 document.querySelectorAll("[data-jarvis-preset]").forEach(btn => {
   btn.onclick = () => askJarvis(btn.getAttribute("data-jarvis-preset"));
@@ -973,6 +1176,7 @@ $("dlAudio").onclick = () => {
 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
   notice("この環境ではマイク録音が使えません。Chromeで直接このページを開いているか確認してください。");
 }
+restoreState();
 </script>
 <script>
 /* ジャービス風背景（星点＋中央の核と放射状ビジュアライザーリング）と角ブラケット。
