@@ -89,6 +89,9 @@
   #jarvisSend:hover { box-shadow: 0 8px 28px rgba(0,229,255,0.7), inset 0 1px 0 rgba(255,255,255,0.6); }
   #jarvisSettingsBtn { font-size: 17px; padding: 16px 24px; border-radius: 999px; background: transparent; color: #7df3ff; border: 1px solid rgba(0,200,232,0.6); }
   #jarvisError { color: #ff8a80; font-size: 17px; margin-top: 8px; white-space: pre-wrap; }
+  #jarvisError .jarvis-resend { display: inline-block; margin: 8px 0 2px 10px; padding: 8px 22px; border-radius: 999px; border: 1px solid #ff8a80; background: rgba(255,138,128,0.14); color: #ffd9d4; font-size: 16px; font-weight: bold; cursor: pointer; }
+  #jarvisError .jarvis-resend:hover { background: rgba(255,138,128,0.3); }
+  .jmeta .jmodel { color: #5fb8cc; }
   #jarvisThinking { display: none; padding: 12px 24px; color: #7df3ff; font-family: "Courier New", monospace; font-size: 18px; align-items: center; gap: 10px; }
   #jarvisThinking.on { display: flex; }
   #jarvisThinking .ring { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(0,200,232,0.25); border-top-color: #00e5ff; animation: jarvis-spin 0.8s linear infinite; flex: none; }
@@ -563,7 +566,11 @@ const JARVIS_CONTEXT_MINUTES = 6;    // 送信する直近の文字起こし
 const JARVIS_CONTEXT_MAX_CHARS = 3500;
 const JARVIS_KEY_STORAGE = "jarvis_gemini_api_key";
 const JARVIS_MATERIAL_MAX_CHARS = 6000; // 資料テキストを文脈に入れる上限
-const JARVIS_FALLBACK_MODEL = "gemini-3.8-flash-lite"; // 混雑時のフォールバック（軽量モデル）
+// モデル切替チェーン：本モデルが混雑・失敗したら、実在する別モデルへ順に切り替える。
+// （旧フォールバック gemini-3.8-flash-lite はモデル一覧に無いため廃止）
+const JARVIS_MODEL_CHAIN = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
+// タイムアウト：最初の文字まで／途中で止まった場合／全体。超えたら打ち切って次モデルへ。
+const JARVIS_TIMEOUTS = { firstMs: 15000, stallMs: 20000, totalMs: 60000 };
 // プロバイダ抽象化。Groq は設計だけ用意し、実装は Gemini 系統の動作確認後。
 const JARVIS_PROVIDERS = {
   gemini: {
@@ -938,7 +945,7 @@ function renderJarvisHistory() {
   el.innerHTML = items.map((it, i) =>
     '<div class="jq">Q: ' + escapeHtml(it.question) + "</div>"
     + '<div class="ja' + (it.unresolved ? " ja-unresolved" : "") + '">A: ' + renderJarvisAnswerHtml(it.answer) + "</div>"
-    + '<div class="jmeta">' + it.at + "　" + (it.unresolved ? "未解決として残しています" : "")
+    + '<div class="jmeta">' + it.at + (it.model ? '　<span class="jmodel">' + escapeHtml(it.model) + (it.partial ? "（途中まで）" : "") + "</span>" : "") + "　" + (it.unresolved ? "未解決として残しています" : "")
     + '<button data-unresolved="' + i + '">' + (it.unresolved ? "解決済みにする" : "未解決として残す") + "</button></div>"
   ).join("");
   el.querySelectorAll("[data-unresolved]").forEach(btn => {
@@ -1010,7 +1017,27 @@ function renderJarvisAnswerHtml(answer, streaming) {
   html += escapeHtml(text.slice(last));
   return html;
 }
-function jarvisError(msg) { $("jarvisError").textContent = msg; }
+let jarvisLastFailedQuestion = "";
+let jarvisSending = false; // 二重送信防止（再送ボタン・プリセット含む）
+function jarvisError(msg, resendQuestion) {
+  const el = $("jarvisError");
+  el.textContent = msg || "";
+  if (msg && resendQuestion) {
+    jarvisLastFailedQuestion = resendQuestion;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "jarvis-resend";
+    btn.id = "jarvisResendBtn";
+    btn.textContent = "再送する";
+    btn.onclick = () => {
+      // 質問を打ち直さず、失敗した質問をそのまま送り直す（文脈は最新のものを使う）
+      $("jarvisInput").value = jarvisLastFailedQuestion;
+      askJarvis();
+    };
+    el.appendChild(document.createElement("br"));
+    el.appendChild(btn);
+  }
+}
 function jarvisThinkingText(msg) {
   const el = $("jarvisThinkingText");
   if (el) el.innerHTML = msg + '<span class="dots"></span>';
@@ -1052,105 +1079,166 @@ async function readImagePart(file) {
   }
 }
 const JARVIS_RETRYABLE = [429, 500, 502, 503, 504];
-async function jarvisFetchOnce(provider, key, model, bodyObj, onDelta, allowStripThinking) {
-  const res = await fetch(provider.endpoint(key, model), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(bodyObj)
-  });
-  if (!res.ok) {
-    // thinkingConfig 非対応モデルなら、それだけ外して1回だけ送り直す
-    if (res.status === 400 && allowStripThinking !== false && bodyObj.generationConfig && bodyObj.generationConfig.thinkingConfig) {
-      const retryBody = JSON.parse(JSON.stringify(bodyObj));
-      delete retryBody.generationConfig.thinkingConfig;
-      return jarvisFetchOnce(provider, key, model, retryBody, onDelta, false);
-    }
-    const err = new Error("http " + res.status);
-    err.status = res.status;
-    throw err;
-  }
-  const ctype = res.headers.get("content-type") || "";
-  if (!res.body || !res.body.getReader || ctype.includes("application/json")) {
-    const data = await res.json().catch(() => null);
-    const answer = provider.extract(data);
-    if (!answer) { const e = new Error("empty"); e.status = 0; throw e; }
-    if (onDelta) onDelta(answer);
-    return answer;
-  }
-  // SSEストリーミング：届いた分から表示する（最初の文字までを速く）
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buf = "", full = "";
-  const handleLine = line => {
-    const t = line.trim();
-    if (!t.startsWith("data:")) return;
-    const payload = t.slice(5).trim();
-    if (!payload || payload === "[DONE]") return;
-    try {
-      const delta = provider.extract(JSON.parse(payload));
-      if (delta) { full += delta; if (onDelta) onDelta(full); }
-    } catch (e) { /* 部分JSONは無視 */ }
-  };
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buf += decoder.decode(value, { stream: true });
-    let idx;
-    while ((idx = buf.indexOf("\n")) >= 0) {
-      handleLine(buf.slice(0, idx));
-      buf = buf.slice(idx + 1);
-    }
-  }
-  buf += decoder.decode();
-  if (buf.trim()) buf.split("\n").forEach(handleLine);
-  if (!full) { const e = new Error("empty"); e.status = 0; throw e; }
-  return full;
+// --- 送信安定化ここから（単体確認で抽出する範囲） ---
+function jarvisRetryAfterMs(res) {
+  try {
+    const v = res && res.headers && res.headers.get && res.headers.get("retry-after");
+    if (!v) return 0;
+    const sec = Number(v);
+    if (Number.isFinite(sec)) return Math.min(Math.max(sec * 1000, 0), 10000);
+    const at = Date.parse(v);
+    if (Number.isFinite(at)) return Math.min(Math.max(at - Date.now(), 0), 10000);
+  } catch (e) {}
+  return 0;
 }
-async function jarvisCallWithRetry(provider, key, bodyObj, onDelta) {
-  let lastErr = null, received = "";
+async function jarvisFetchOnce(provider, key, model, bodyObj, onDelta, allowStripThinking) {
+  const controller = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  let timedOut = "";
+  let firstTimer = null, stallTimer = null, totalTimer = null;
+  const clearTimers = () => { [firstTimer, stallTimer, totalTimer].forEach(t => { if (t) clearTimeout(t); }); };
+  const armAbort = (ms, kind) => setTimeout(() => {
+    timedOut = kind;
+    if (controller) { try { controller.abort(); } catch (e) {} }
+  }, ms);
+  let gotFirst = false;
+  const emit = full => {
+    if (!gotFirst && full) {
+      gotFirst = true;
+      if (firstTimer) clearTimeout(firstTimer);
+    }
+    if (full) { // 届くたびに「止まった」判定を延ばす
+      if (stallTimer) clearTimeout(stallTimer);
+      stallTimer = armAbort(JARVIS_TIMEOUTS.stallMs, "stall");
+    }
+    if (onDelta) onDelta(full);
+  };
+  firstTimer = armAbort(JARVIS_TIMEOUTS.firstMs, "first");
+  totalTimer = armAbort(JARVIS_TIMEOUTS.totalMs, "total");
+  try {
+    const res = await fetch(provider.endpoint(key, model), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(bodyObj),
+      signal: controller ? controller.signal : undefined
+    });
+    if (!res.ok) {
+      // thinkingConfig 非対応モデルなら、それだけ外して1回だけ送り直す
+      if (res.status === 400 && allowStripThinking !== false && bodyObj.generationConfig && bodyObj.generationConfig.thinkingConfig) {
+        clearTimers();
+        const retryBody = JSON.parse(JSON.stringify(bodyObj));
+        delete retryBody.generationConfig.thinkingConfig;
+        return await jarvisFetchOnce(provider, key, model, retryBody, onDelta, false);
+      }
+      const err = new Error("http " + res.status);
+      err.status = res.status;
+      err.retryAfterMs = jarvisRetryAfterMs(res);
+      throw err;
+    }
+    const ctype = res.headers.get("content-type") || "";
+    if (!res.body || !res.body.getReader || ctype.includes("application/json")) {
+      const data = await res.json().catch(() => null);
+      const answer = provider.extract(data);
+      if (!answer) { const e = new Error("empty"); e.status = 0; throw e; }
+      emit(answer);
+      return answer;
+    }
+    // SSEストリーミング：届いた分から表示する（最初の文字までを速く）
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "", full = "";
+    const handleLine = line => {
+      const t = line.trim();
+      if (!t.startsWith("data:")) return;
+      const payload = t.slice(5).trim();
+      if (!payload || payload === "[DONE]") return;
+      try {
+        const delta = provider.extract(JSON.parse(payload));
+        if (delta) { full += delta; emit(full); }
+      } catch (e) { /* 部分JSONは無視 */ }
+    };
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf("\n")) >= 0) {
+        handleLine(buf.slice(0, idx));
+        buf = buf.slice(idx + 1);
+      }
+    }
+    buf += decoder.decode();
+    if (buf.trim()) buf.split("\n").forEach(handleLine);
+    if (!full) { const e = new Error("empty"); e.status = 0; throw e; }
+    return full;
+  } catch (e) {
+    if (timedOut) {
+      const err = new Error("timeout:" + timedOut);
+      err.status = 0;
+      err.timeout = timedOut;
+      throw err;
+    }
+    throw e;
+  } finally {
+    clearTimers();
+  }
+}
+// モデルチェーンを順に試す。自動再送・切替は「最初の文字が来る前」だけ。
+// 途中まで届いたら捨てずに partial として返す。429は待機を挟んで次モデルへ。
+async function jarvisCallWithRetry(provider, key, bodyObj, onDelta, onStatus) {
+  let received = "";
   const delta = full => { received = full; if (onDelta) onDelta(full); };
-  // 本モデルは初回＋再試行1回まで（待ち時間を伸ばさない）
-  for (let attempt = 0; attempt <= 1; attempt++) {
+  const attempts = [];
+  let lastErr = null;
+  for (let i = 0; i < JARVIS_MODEL_CHAIN.length; i++) {
+    const model = JARVIS_MODEL_CHAIN[i];
+    if (onStatus) onStatus(i === 0 ? "JARVIS 思考中" : "混雑のため " + model + " で再試行中", model);
     try {
-      if (attempt > 0) jarvisThinkingText("サーバー混雑のため再試行中");
-      return await jarvisFetchOnce(provider, key, null, bodyObj, delta);
+      const answer = await jarvisFetchOnce(provider, key, model, bodyObj, delta);
+      attempts.push({ model: model, ok: true });
+      return { answer: answer, model: model, partial: false, attempts: attempts };
     } catch (e) {
+      attempts.push({ model: model, ok: false, status: e.status || 0, timeout: e.timeout || "" });
       lastErr = e;
-      if (received) return received; // 途中まで届いていればそれを表示する
+      if (received) {
+        // 途中まで届いた回答は捨てない（別モデルで上書きもしない）
+        return { answer: received, model: model, partial: true, attempts: attempts };
+      }
       const retryable = !e.status || JARVIS_RETRYABLE.includes(e.status);
-      if (!retryable || attempt === 1) break;
-      await sleepMs(600 + Math.random() * 300);
+      if (!retryable) break; // キー・設定の問題は切り替えても直らない
+      if (i < JARVIS_MODEL_CHAIN.length - 1) {
+        const wait = e.status === 429
+          ? Math.max(e.retryAfterMs || 0, 1500)
+          : 600 + Math.random() * 300;
+        if (onStatus) onStatus(e.status === 429 ? "制限のため少し待って別モデルへ" : "混雑のため別モデルへ切替中", model);
+        await sleepMs(wait);
+      }
     }
   }
-  // 一時的なエラーなら、軽量モデルで1回だけ試す
-  if (lastErr && (!lastErr.status || JARVIS_RETRYABLE.includes(lastErr.status))) {
-    jarvisThinkingText("混雑のため軽量モデルで再試行中");
-    try {
-      return await jarvisFetchOnce(provider, key, JARVIS_FALLBACK_MODEL, bodyObj, delta);
-    } catch (e) {
-      if (received) return received;
-      throw e;
-    }
-  }
+  if (lastErr) lastErr.attempts = attempts;
   throw lastErr;
 }
+// --- 送信安定化ここまで ---
 function jarvisFriendlyError(e) {
   const st = e && e.status;
   if (st === 400 || st === 401 || st === 403) {
-    return "APIキーまたは設定の問題で送信できませんでした（エラー " + st + "）。「APIキー設定」でキーを確認してください。質問は入力欄に残してあります。";
+    return "APIキーまたは設定の問題で送信できませんでした（エラー " + st + "）。「APIキー設定」でキーを確認してください。";
   }
   if (st === 429) {
-    return "リクエストが多すぎるため制限されています（429）。少し待ってから再送してください。質問は入力欄に残してあります。";
+    return "リクエストが多すぎるため制限されています（429）。別モデルでも駄目でした。少し待ってから再送してください。";
   }
   if (st === 500 || st === 502 || st === 503 || st === 504) {
-    return "サーバーが混雑しています（エラー " + st + "）。自動再試行と軽量モデルでも駄目でした。少し待って再送してください。質問は入力欄に残してあります。";
+    return "サーバーが混雑しています（エラー " + st + "）。別モデルへの切替でも駄目でした。少し待って再送してください。";
+  }
+  if (e && e.timeout) {
+    return "応答が途中で止まったため打ち切りました（タイムアウト）。別モデルでも駄目でした。ネットワークを確認して再送してください。";
   }
   if (!st) {
-    return "通信に失敗しました。ネットワークを確認して再送してください。質問は入力欄に残してあります。";
+    return "通信に失敗しました。ネットワークを確認して再送してください。";
   }
-  return "送信に失敗しました（エラー " + st + "）。少し待って再送してください。質問は入力欄に残してあります。";
+  return "送信に失敗しました（エラー " + st + "）。少し待って再送してください。";
 }
 async function askJarvis(presetText) {
+  if (jarvisSending) return;
   const inputQ = $("jarvisInput").value.trim();
   const q = presetText ? (inputQ ? inputQ + "（" + presetText + "）" : presetText) : inputQ;
   if (!q) { jarvisError("質問を入力してください。"); return; }
@@ -1160,6 +1248,7 @@ async function askJarvis(presetText) {
   const provider = JARVIS_PROVIDERS[jarvisProvider];
   if (!provider || !provider.implemented) { jarvisError("この系統は未実装です。"); return; }
   jarvisError("");
+  jarvisSending = true;
   $("jarvisSend").disabled = true;
   $("jarvisSend").textContent = "回答中…";
   jarvisThinkingText("JARVIS 思考中");
@@ -1185,9 +1274,9 @@ async function askJarvis(presetText) {
     hist.append(streamQ, streamA);
     hist.scrollTop = hist.scrollHeight;
     const startedAt = Date.now();
-    let firstToken = false, lastRender = 0;
+    let firstToken = false, lastRender = 0, statusMsg = "JARVIS 思考中";
     streamTimer = setInterval(() => {
-      if (!firstToken) jarvisThinkingText("JARVIS 思考中（" + ((Date.now() - startedAt) / 1000).toFixed(1) + "秒）");
+      if (!firstToken) jarvisThinkingText(statusMsg + "（" + ((Date.now() - startedAt) / 1000).toFixed(1) + "秒）");
     }, 200);
     const onDelta = full => {
       if (!firstToken) { firstToken = true; jarvisThinkingText("回答中"); }
@@ -1197,25 +1286,34 @@ async function askJarvis(presetText) {
       streamA.innerHTML = "A: " + renderJarvisAnswerHtml(full, true);
       hist.scrollTop = hist.scrollHeight;
     };
-    const answer = await jarvisCallWithRetry(provider, key, bodyObj, onDelta);
+    const result = await jarvisCallWithRetry(provider, key, bodyObj, onDelta,
+      msg => { statusMsg = msg; if (!firstToken) jarvisThinkingText(msg); });
     const now = new Date();
     state.jarvis.interactions.push({
       question: q,
-      answer: answer,
+      answer: result.answer,
       at: now.toLocaleString("ja-JP"),
-      unresolved: false
+      unresolved: false,
+      model: result.model,
+      partial: !!result.partial
     });
     state.jarvis.count++; // 成功した質問だけ上限に数える
     $("jarvisInput").value = "";
     renderJarvisCount();
     renderJarvisHistory();
     saveState();
+    if (result.partial) {
+      failed = true; // 送信ボタンも「再送する」にし、その場の再送ボタンも出す
+      $("jarvisInput").value = q;
+      jarvisError("通信が途切れたため、ここまでの回答を表示しています。続きが要れば再送してください。", q);
+    }
   } catch (e) {
     failed = true;
     // 失敗した質問は入力欄に残してワンタップ再送できるようにする
     $("jarvisInput").value = q;
-    jarvisError(jarvisFriendlyError(e));
+    jarvisError(jarvisFriendlyError(e), q);
   } finally {
+    jarvisSending = false;
     if (streamTimer) clearInterval(streamTimer);
     if (streamQ) streamQ.remove();
     if (streamA) streamA.remove();
