@@ -566,21 +566,28 @@ const JARVIS_CONTEXT_MINUTES = 6;    // 送信する直近の文字起こし
 const JARVIS_CONTEXT_MAX_CHARS = 3500;
 const JARVIS_KEY_STORAGE = "jarvis_gemini_api_key";
 const JARVIS_MATERIAL_MAX_CHARS = 6000; // 資料テキストを文脈に入れる上限
-// モデル切替チェーン：本モデルが混雑・失敗したら、実在する別モデルへ順に切り替える。
-// （旧フォールバック gemini-3.8-flash-lite はモデル一覧に無いため廃止）
-const JARVIS_MODEL_CHAIN = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
+// モデル切替チェーン：先頭は無料枠対応の gemini-4-hydrogen（2026-12-17タコピー依頼）。
+// 混雑・失敗したら従来モデルへ順に切り替える。
+const JARVIS_MODEL_CHAIN = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
 // タイムアウト：最初の文字まで／途中で止まった場合／全体。超えたら打ち切って次モデルへ。
 const JARVIS_TIMEOUTS = { firstMs: 15000, stallMs: 20000, totalMs: 60000 };
 // プロバイダ抽象化。Groq は設計だけ用意し、実装は Gemini 系統の動作確認後。
 const JARVIS_PROVIDERS = {
   gemini: {
-    label: "Gemini API（gemini-3.8-flash）",
-    model: "gemini-3.8-flash",
+    label: "Gemini API（gemini-4-hydrogen）",
+    model: "gemini-4-hydrogen",
     implemented: true,
-    endpoint: (key, model) => "https://generativelanguage.googleapis.com/v1beta/models/" + (model || "gemini-3.8-flash") + ":streamGenerateContent?alt=sse&key=" + encodeURIComponent(key),
-    buildBody: (text, imagePart) => ({
+    endpoint: (key, model) => "https://generativelanguage.googleapis.com/v1beta/models/" + (model || "gemini-4-hydrogen") + ":streamGenerateContent?alt=sse&key=" + encodeURIComponent(key),
+    // モデルごとにパラメータ互換が違うため、モデル名で組み分ける。
+    // gemini-4-hydrogen: thinkingBudget不可・thinkingLevel（low/medium/high/xhigh、既定high）、
+    //   temperature等は無視されるため送らない。思考トークンも出力上限に含まれるため上限を広げる。
+    //   授業中の即答用途なので thinkingLevel は low。
+    // 従来モデル: thinkingBudget: 0 で思考を切って即答させる（400時は外して再送する既存処理あり）。
+    buildBody: (text, imagePart, model) => ({
       contents: [{ parts: imagePart ? [{ text }, imagePart] : [{ text }] }],
-      generationConfig: { maxOutputTokens: 1400, temperature: 0.4, thinkingConfig: { thinkingBudget: 0 } }
+      generationConfig: model === "gemini-4-hydrogen"
+        ? { maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "low" } }
+        : { maxOutputTokens: 1400, temperature: 0.4, thinkingConfig: { thinkingBudget: 0 } }
     }),
     extract: data => data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts.filter(p => !p.thought).map(p => p.text || "").join("")
   },
@@ -1184,7 +1191,7 @@ async function jarvisFetchOnce(provider, key, model, bodyObj, onDelta, allowStri
 }
 // モデルチェーンを順に試す。自動再送・切替は「最初の文字が来る前」だけ。
 // 途中まで届いたら捨てずに partial として返す。429は待機を挟んで次モデルへ。
-async function jarvisCallWithRetry(provider, key, bodyObj, onDelta, onStatus) {
+async function jarvisCallWithRetry(provider, key, makeBody, onDelta, onStatus) {
   let received = "";
   const delta = full => { received = full; if (onDelta) onDelta(full); };
   const attempts = [];
@@ -1193,7 +1200,7 @@ async function jarvisCallWithRetry(provider, key, bodyObj, onDelta, onStatus) {
     const model = JARVIS_MODEL_CHAIN[i];
     if (onStatus) onStatus(i === 0 ? "JARVIS 思考中" : "混雑のため " + model + " で再試行中", model);
     try {
-      const answer = await jarvisFetchOnce(provider, key, model, bodyObj, delta);
+      const answer = await jarvisFetchOnce(provider, key, model, makeBody(model), delta);
       attempts.push({ model: model, ok: true });
       return { answer: answer, model: model, partial: false, attempts: attempts };
     } catch (e) {
@@ -1203,8 +1210,10 @@ async function jarvisCallWithRetry(provider, key, bodyObj, onDelta, onStatus) {
         // 途中まで届いた回答は捨てない（別モデルで上書きもしない）
         return { answer: received, model: model, partial: true, attempts: attempts };
       }
-      const retryable = !e.status || JARVIS_RETRYABLE.includes(e.status);
-      if (!retryable) break; // キー・設定の問題は切り替えても直らない
+      // 400はモデル固有のパラメータ非互換の可能性があるため次モデルへ回す。
+      // 401/403（キー・権限）は切り替えても直らないので止める。
+      const retryable = !e.status || e.status === 400 || JARVIS_RETRYABLE.includes(e.status);
+      if (!retryable) break;
       if (i < JARVIS_MODEL_CHAIN.length - 1) {
         const wait = e.status === 429
           ? Math.max(e.retryAfterMs || 0, 1500)
@@ -1263,7 +1272,8 @@ async function askJarvis(presetText) {
     if (m && m.kind === "image" && m.file) {
       imagePart = await readImagePart(m.file);
     }
-    const bodyObj = provider.buildBody(buildJarvisPrompt(q), imagePart);
+    const promptText = buildJarvisPrompt(q);
+    const makeBody = model => provider.buildBody(promptText, imagePart, model);
     // 送信直後から質問と回答欄を出し、ストリーミングで少しずつ表示する
     const hist = $("jarvisHistory");
     if (!state.jarvis.interactions.length) hist.innerHTML = "";
@@ -1286,7 +1296,7 @@ async function askJarvis(presetText) {
       streamA.innerHTML = "A: " + renderJarvisAnswerHtml(full, true);
       hist.scrollTop = hist.scrollHeight;
     };
-    const result = await jarvisCallWithRetry(provider, key, bodyObj, onDelta,
+    const result = await jarvisCallWithRetry(provider, key, makeBody, onDelta,
       msg => { statusMsg = msg; if (!firstToken) jarvisThinkingText(msg); });
     const now = new Date();
     state.jarvis.interactions.push({
