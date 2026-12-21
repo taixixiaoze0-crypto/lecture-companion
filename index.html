@@ -2265,13 +2265,13 @@ const JARVIS_KEY_STORAGE = "jarvis_gemini_api_key";
 const JARVIS_MATERIAL_MAX_CHARS = 6000; // 資料テキストを文脈に入れる上限
 // モデル切替チェーン：先頭は無料枠対応の gemini-4-hydrogen（2026-12-17タコピー依頼）。
 // 混雑・失敗したら従来モデルへ順に切り替える。
-const JARVIS_MODEL_CHAIN = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
+const JARVIS_MODEL_CHAIN = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
 // タイムアウト：最初の文字まで／途中で止まった場合／全体。超えたら打ち切って次モデルへ。
 const JARVIS_TIMEOUTS = { firstMs: 15000, stallMs: 20000, totalMs: 60000 };
 // プロバイダ抽象化。Groq は設計だけ用意し、実装は Gemini 系統の動作確認後。
 const JARVIS_PROVIDERS = {
   gemini: {
-    label: "Gemini API（gemini-4-hydrogen）",
+    label: "Gemini API（gemini-helium）",
     model: "gemini-4-hydrogen",
     implemented: true,
     endpoint: (key, model) => "https://generativelanguage.googleapis.com/v1beta/models/" + (model || "gemini-4-hydrogen") + ":streamGenerateContent?alt=sse&key=" + encodeURIComponent(key),
@@ -2282,7 +2282,7 @@ const JARVIS_PROVIDERS = {
     // 従来モデル: thinkingBudget: 0 で思考を切って即答させる（400時は外して再送する既存処理あり）。
     buildBody: (text, imagePart, model) => ({
       contents: [{ parts: imagePart ? [{ text }, imagePart] : [{ text }] }],
-      generationConfig: model === "gemini-4-hydrogen"
+      generationConfig: (model === "gemini-helium" || model === "gemini-4-hydrogen")
         ? { maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "low" } }
         : { maxOutputTokens: 1400, temperature: 0.4, thinkingConfig: { thinkingBudget: 0 } }
     }),
