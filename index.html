@@ -674,6 +674,24 @@
     filter: none;
   }
 
+  /* End Lecture (Subtle Emerald-Cyan Glass Pill) */
+  #endLectureBtn {
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 9px 18px;
+    border-radius: 999px;
+    background: linear-gradient(155deg, rgba(52, 211, 153, 0.14), rgba(14, 116, 144, 0.14));
+    color: #bbf7d0;
+    border: 1px solid rgba(52, 211, 153, 0.46);
+    box-shadow: 0 4px 16px rgba(2, 6, 20, 0.36), inset 0 1px 0 rgba(209, 250, 229, 0.22);
+  }
+  #endLectureBtn:hover {
+    border-color: rgba(52, 211, 153, 0.80);
+    background: linear-gradient(155deg, rgba(52, 211, 153, 0.22), rgba(14, 116, 144, 0.20));
+    box-shadow: 0 0 18px rgba(52, 211, 153, 0.28), inset 0 1px 0 rgba(209, 250, 229, 0.32);
+  }
+
   /* New Lecture Reset (Subtle Warm-Gold Glass Pill) */
   #newLectureBtn {
     font-size: 13.5px;
@@ -1070,8 +1088,9 @@
   }
   .viewer-head {
     display: flex;
-    gap: 10px;
+    gap: 8px;
     align-items: center;
+    flex-wrap: wrap;
     margin-bottom: 6px;
     padding: 4px 8px;
     border-radius: var(--radius-sm);
@@ -1081,12 +1100,165 @@
     -webkit-backdrop-filter: blur(10px);
   }
   #materialViewerTitle {
-    flex: 1;
+    flex: 1 1 160px;
     font-size: 14px;
     font-weight: 600;
     color: var(--cyan-ice);
     word-break: break-all;
     text-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+  }
+  .pdf-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .pdf-page-info {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: var(--text-dim);
+    padding: 0 4px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .pdf-controls button {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(8, 20, 44, 0.78);
+    color: var(--cyan-bright);
+    border: 1px solid rgba(125, 211, 252, 0.34);
+    box-shadow: inset 0 1px 0 rgba(224, 242, 254, 0.14);
+  }
+  .pdf-controls button:hover {
+    border-color: rgba(125, 211, 252, 0.72);
+    color: #fff;
+    background: rgba(56, 189, 248, 0.18);
+  }
+  #pdfCopySelection {
+    color: var(--gold-soft);
+    border-color: rgba(251, 191, 36, 0.42);
+  }
+  #pdfCopySelection:hover {
+    border-color: rgba(251, 191, 36, 0.78);
+    background: rgba(251, 191, 36, 0.16);
+    color: #fff;
+  }
+  #pdfViewer {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-radius: 10px;
+    background: rgba(10, 19, 38, 0.88);
+    padding: 12px 10px 18px;
+    box-shadow:
+      0 22px 54px rgba(0, 0, 0, 0.62),
+      0 0 0 1px rgba(125, 211, 252, 0.30),
+      0 0 32px rgba(56, 189, 248, 0.16);
+    user-select: text;
+    -webkit-user-select: text;
+    -moz-user-select: text;
+  }
+  .pdf-pages {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .pdf-page-slot {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: none;
+  }
+  .pdf-page-meta {
+    align-self: flex-end;
+    margin-bottom: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .pdf-page-wrap {
+    position: relative;
+    background: #fff;
+    border-radius: 4px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+    user-select: text;
+    -webkit-user-select: text;
+    -moz-user-select: text;
+  }
+  .pdf-page-canvas {
+    display: block;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* PDF.js 3.11 TextLayer (direct text selection & copy/paste enabled) */
+  .pdf-text-layer {
+    position: absolute;
+    text-align: initial;
+    inset: 0;
+    overflow: hidden;
+    opacity: 1;
+    line-height: 1;
+    -webkit-text-size-adjust: none;
+    -moz-text-size-adjust: none;
+    text-size-adjust: none;
+    forced-color-adjust: none;
+    transform-origin: 0 0;
+    z-index: 2;
+    letter-spacing: normal;
+    word-spacing: normal;
+    font-weight: normal;
+    font-style: normal;
+    user-select: text;
+    -webkit-user-select: text;
+    -moz-user-select: text;
+  }
+  .pdf-text-layer :is(span, br) {
+    color: transparent;
+    position: absolute;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0% 0%;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    user-select: text;
+    -webkit-user-select: text;
+    -moz-user-select: text;
+  }
+  .pdf-text-layer span.markedContent {
+    top: 0;
+    height: 0;
+  }
+  .pdf-text-layer ::selection {
+    background: rgba(14, 165, 233, 0.34);
+    color: transparent;
+  }
+  .pdf-text-layer br::selection {
+    background: transparent;
+  }
+  .pdf-status {
+    text-align: center;
+    padding: 12px 8px;
+    font-size: 13px;
+    color: var(--text-dim);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .pdf-status:empty {
+    display: none;
   }
   #materialFrame {
     width: 100%;
@@ -1649,9 +1821,10 @@
   }
 
   /* =========================================================
-     API KEY SETTINGS MODAL (KUON GLASS DIALOG)
+     API KEY & BOARD GAS SETTINGS / END-LECTURE MODALS
      ========================================================= */
-  #keyModal {
+  #keyModal,
+  .kuon-modal {
     position: fixed;
     inset: 0;
     background: rgba(2, 6, 18, 0.72);
@@ -1663,18 +1836,29 @@
     justify-content: center;
     padding: 16px;
   }
-  #keyModal.open { display: flex; }
+  #keyModal {
+    z-index: 70;
+  }
+  #keyModal.open,
+  .kuon-modal.open { display: flex; }
   .modal-box {
     color: var(--text-main);
     padding: 26px 28px;
-    width: min(540px, 94vw);
+    width: min(560px, 94vw);
+    max-height: 90vh;
+    max-height: 90dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .end-modal-box {
+    width: min(660px, 95vw);
   }
   .modal-box h3 {
     margin: 0 0 10px;
     font-family: var(--font-sans);
-    font-size: 19px;
+    font-size: 18px;
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     color: var(--cyan-ice);
     display: flex;
     align-items: center;
@@ -1687,25 +1871,50 @@
     border-radius: 50%;
     background: var(--gold);
     box-shadow: 0 0 10px var(--gold);
+    flex: none;
   }
   .modal-box p {
-    font-size: 14.5px;
-    line-height: 1.68;
+    font-size: 14px;
+    line-height: 1.65;
     color: var(--text-dim);
-    margin: 0 0 14px;
+    margin: 0 0 12px;
   }
-  #apiKeyInput {
+  .modal-divider {
+    border: none;
+    border-top: 1px solid rgba(125, 211, 252, 0.18);
+    margin: 18px 0;
+  }
+  .modal-label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--cyan-bright);
+    margin: 10px 0 5px;
+    letter-spacing: 0.03em;
+  }
+  #apiKeyInput,
+  .modal-input,
+  .modal-textarea {
     width: 100%;
-    font-size: 16px;
+    font-size: 15px;
     font-family: var(--font-mono);
-    padding: 12px 14px;
+    padding: 10px 13px;
     border-radius: 12px;
     border: 1px solid rgba(125, 211, 252, 0.34);
     background: var(--glass-input);
     color: var(--text-main);
     box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.40);
   }
-  #apiKeyInput:focus {
+  .modal-textarea {
+    font-family: var(--font-sans);
+    font-size: 14.5px;
+    line-height: 1.6;
+    resize: vertical;
+    min-height: 92px;
+  }
+  #apiKeyInput:focus,
+  .modal-input:focus,
+  .modal-textarea:focus {
     outline: none;
     border-color: var(--cyan);
     box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
@@ -1713,32 +1922,168 @@
   .modal-box .row {
     display: flex;
     gap: 10px;
-    margin-top: 16px;
+    margin-top: 14px;
     flex-wrap: wrap;
   }
   .modal-box .row button {
-    font-size: 14.5px;
+    font-size: 14px;
     font-weight: 600;
-    padding: 10px 20px;
+    padding: 9px 18px;
     border-radius: 999px;
     background: rgba(9, 21, 48, 0.78);
     color: var(--cyan-ice);
     border: 1px solid rgba(125, 211, 252, 0.38);
   }
-  #keySave {
-    background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 52%, #f5c354 100%);
-    color: #030816;
-    border-color: transparent;
-    font-weight: 700;
+  #keySave,
+  #gasSave,
+  .btn-primary-kuon {
+    background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 52%, #f5c354 100%) !important;
+    color: #030816 !important;
+    border-color: transparent !important;
+    font-weight: 700 !important;
   }
-  #keyClear {
-    color: var(--gold-soft);
-    border-color: rgba(251, 191, 36, 0.42);
+  #keyClear,
+  #gasClear,
+  .btn-warn-kuon {
+    color: var(--gold-soft) !important;
+    border-color: rgba(251, 191, 36, 0.46) !important;
   }
-  #keyStatus {
-    margin: 12px 0 0;
-    font-size: 13.5px;
+  #keyStatus,
+  #gasStatus {
+    margin: 10px 0 0;
+    font-size: 13px;
     color: var(--cyan-bright);
+  }
+  #gasStatus.err {
+    color: var(--danger-soft);
+  }
+  .end-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 12px;
+  }
+  .end-stat-pill {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--cyan-ice);
+    background: rgba(8, 22, 50, 0.72);
+    border: 1px solid rgba(125, 211, 252, 0.24);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+  .end-field {
+    margin-bottom: 10px;
+  }
+  .end-field-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 8px 0 5px;
+  }
+  .end-field-head .modal-label {
+    margin: 0;
+  }
+  .end-mini-btn {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(12, 28, 62, 0.8);
+    color: var(--cyan-bright);
+    border: 1px solid rgba(125, 211, 252, 0.36);
+  }
+  .end-mini-btn:hover:not(:disabled) {
+    border-color: var(--gold);
+    color: var(--gold-soft);
+  }
+  .end-preview-wrap {
+    margin: 10px 0 12px;
+  }
+  .end-badge {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(125, 211, 252, 0.30);
+    color: var(--text-dim);
+    background: rgba(6, 16, 38, 0.72);
+  }
+  .end-badge.ok {
+    color: #bbf7d0;
+    border-color: rgba(52, 211, 153, 0.50);
+    background: rgba(52, 211, 153, 0.12);
+  }
+  .end-badge.ng {
+    color: var(--gold-soft);
+    border-color: rgba(251, 191, 36, 0.44);
+    background: rgba(251, 191, 36, 0.10);
+  }
+  .end-preview {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    background: rgba(2, 8, 22, 0.80);
+    color: var(--text-body);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.55;
+    max-height: 150px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .end-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 10px 0;
+    padding: 10px 12px;
+    border-radius: 11px;
+    background: rgba(8, 20, 46, 0.58);
+    border: 1px solid rgba(125, 211, 252, 0.20);
+  }
+  .end-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--text-main);
+    cursor: pointer;
+  }
+  .end-check.disabled {
+    color: var(--text-faint);
+    cursor: not-allowed;
+  }
+  .end-check input[type="checkbox"] {
+    margin-top: 3px;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--cyan);
+    flex: none;
+  }
+  .end-status {
+    min-height: 20px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--cyan-bright);
+    margin: 8px 0 0;
+    white-space: pre-wrap;
+  }
+  .end-status.ok {
+    color: var(--emerald);
+  }
+  .end-status.err {
+    color: var(--danger-soft);
+  }
+  .end-actions-secondary {
+    margin-top: 10px !important;
+    padding-top: 10px;
+    border-top: 1px solid rgba(125, 211, 252, 0.14);
   }
 
   /* =========================================================
@@ -1806,6 +2151,7 @@
     #materialViewer {
       flex: none;
     }
+    #pdfViewer,
     #materialFrame {
       flex: none;
       height: 80vh;
@@ -1880,12 +2226,13 @@
       font-size: 13px;
       padding: 6px 12px;
     }
+    #endLectureBtn,
     #newLectureBtn,
     #recBtn {
-      flex: 1 1 0;
+      flex: 1 1 auto;
       text-align: center;
-      padding: 10px 12px;
-      font-size: 13.5px;
+      padding: 10px 10px;
+      font-size: 13px;
       white-space: nowrap;
     }
     .drawer-head {
@@ -2085,7 +2432,8 @@
   </div>
   <div class="top-actions">
     <span class="status"><span id="recDot"></span>状態：<span id="status">停止中</span>　経過：<span id="elapsed">00:00</span></span>
-    <button id="newLectureBtn" type="button" title="前回の授業の記憶をすべて消して新しい講義を始めます（APIキーは消えません）">↺ 新規講義（リセット）</button>
+    <button id="endLectureBtn" type="button" title="授業を終了して、Drive保存用ログのダウンロードや連絡ボードGAS経由でのデスク宛送信を確認します">✓ 授業終了</button>
+    <button id="newLectureBtn" type="button" title="前回の授業の記憶をすべて消して新しい講義を始めます（APIキー・送信設定は消えません）">↺ 新規講義（リセット）</button>
     <button id="recBtn" type="button">● 録音開始</button>
   </div>
 </header>
@@ -2111,7 +2459,18 @@
     <div id="materialViewer">
       <div class="viewer-head">
         <span id="materialViewerTitle"></span>
+        <div id="pdfControls" class="pdf-controls" style="display:none;">
+          <span id="pdfPageInfo" class="pdf-page-info"></span>
+          <button id="pdfZoomOut" type="button" title="縮小">－</button>
+          <button id="pdfZoomFit" type="button" title="幅に合わせる">幅合わせ</button>
+          <button id="pdfZoomIn" type="button" title="拡大">＋</button>
+          <button id="pdfCopySelection" type="button" title="選択中のテキストをコピー（Ctrl+C / Cmd+C でもコピーできます）">選択をコピー</button>
+        </div>
         <button id="materialViewerClose" type="button">資料を閉じる</button>
+      </div>
+      <div id="pdfViewer" class="pdf-viewer" style="display:none;" aria-label="授業資料（PDF・テキスト選択コピー可）">
+        <div id="pdfPages" class="pdf-pages"></div>
+        <div id="pdfStatus" class="pdf-status"></div>
       </div>
       <iframe id="materialFrame" title="授業資料（PDF）" style="display:none;"></iframe>
       <img id="materialImg" alt="授業資料（画像）" style="display:none;">
@@ -2230,18 +2589,82 @@
   </div>
 </section>
 
-<div id="keyModal" role="dialog" aria-label="APIキー設定">
+<div id="keyModal" role="dialog" aria-modal="true" aria-label="APIキー・連絡ボードGAS設定">
   <div class="modal-box">
     <span class="hud-corner tl" aria-hidden="true"></span><span class="hud-corner tr" aria-hidden="true"></span><span class="hud-corner bl" aria-hidden="true"></span><span class="hud-corner br" aria-hidden="true"></span>
     <h3>Gemini APIキー設定</h3>
     <p>Google AI Studio で発行した自分の Gemini APIキー（無料枠）を入力してください。キーはこのブラウザ内にのみ保存され、Gemini API への直接呼び出し以外には使いません。チャット等でキーを送る必要はありません。</p>
     <input id="apiKeyInput" type="password" placeholder="AIza..." autocomplete="off">
     <div class="row">
-      <button id="keySave">保存する</button>
-      <button id="keyClear">キーを消す</button>
-      <button id="keyClose">閉じる</button>
+      <button id="keySave" type="button">保存する</button>
+      <button id="keyClear" type="button">キーを消す</button>
     </div>
     <p id="keyStatus"></p>
+    <hr class="modal-divider">
+    <div id="gasSettingsSection">
+      <h3>連絡ボードGAS設定（授業後デスク送信・任意）</h3>
+      <p>授業終了時・リセット時に、ユーザー確認のうえでデスク宛結果行を送るための設定です。GAS URLと共有シークレットはこの端末のブラウザ内にのみ保存され、HTMLには同梱されません。</p>
+      <label class="modal-label" for="gasUrlInput">連絡ボード GAS WebアプリURL（https://）</label>
+      <input id="gasUrlInput" class="modal-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
+      <label class="modal-label" for="gasSecretInput">共有シークレット</label>
+      <input id="gasSecretInput" class="modal-input" type="password" placeholder="共有シークレットを手入力" autocomplete="off">
+      <div class="row">
+        <button id="gasSave" type="button">GAS設定を保存</button>
+        <button id="gasClear" type="button">GAS設定を消す</button>
+      </div>
+      <p id="gasStatus"></p>
+    </div>
+    <div class="row end-actions-secondary">
+      <button id="keyClose" type="button">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div id="endLectureModal" class="kuon-modal" role="dialog" aria-modal="true" aria-label="授業終了・ログ保存とデスク送信確認">
+  <div class="modal-box end-modal-box">
+    <span class="hud-corner tl" aria-hidden="true"></span><span class="hud-corner tr" aria-hidden="true"></span><span class="hud-corner bl" aria-hidden="true"></span><span class="hud-corner br" aria-hidden="true"></span>
+    <h3 id="endModalTitle">授業終了 — ログ保存・デスク送信</h3>
+    <p id="endModalLead"></p>
+    <div id="endStatsBar" class="end-stats"></div>
+    <div class="end-field">
+      <label class="modal-label" for="endLectureTitleInput">講義名・科目名（Drive保存ファイル名・デスク結果行に使用）</label>
+      <input id="endLectureTitleInput" class="modal-input" type="text" placeholder="例：計算理論 第5回（未入力でも可）" autocomplete="off">
+    </div>
+    <div class="end-field">
+      <div class="end-field-head">
+        <label class="modal-label" for="endSummaryInput">文字起こし要約（編集可）</label>
+        <button id="endAiSummaryBtn" type="button" class="end-mini-btn">AIで要約を整える</button>
+      </div>
+      <textarea id="endSummaryInput" class="modal-textarea" rows="4"></textarea>
+    </div>
+    <div class="end-preview-wrap">
+      <div class="end-field-head">
+        <span class="modal-label">デスク宛結果行・ログ概要プレビュー</span>
+        <span id="endGasConfigBadge" class="end-badge"></span>
+      </div>
+      <pre id="endPayloadPreview" class="end-preview"></pre>
+    </div>
+    <div class="end-checks">
+      <label class="end-check">
+        <input id="endOptDownload" type="checkbox" checked>
+        <span>Drive保存用ログ（Markdown .md）をダウンロードする</span>
+      </label>
+      <label class="end-check" id="endOptGasWrap">
+        <input id="endOptGas" type="checkbox">
+        <span id="endOptGasLabel">連絡ボードGAS経由でデスク宛結果行を送信する（確認後のみ実行）</span>
+      </label>
+    </div>
+    <div id="endModalStatus" class="end-status"></div>
+    <div class="row end-actions-primary">
+      <button id="endConfirmBtn" type="button" class="btn-primary-kuon">確認して保存・送信する</button>
+      <button id="endDownloadJsonBtn" type="button">JSONログ保存</button>
+      <button id="endGasSettingsBtn" type="button">GAS送信設定</button>
+    </div>
+    <div class="row end-actions-secondary">
+      <button id="endResetOnlyBtn" type="button" class="btn-warn-kuon" style="display:none;">保存・送信せずリセット</button>
+      <button id="endFinishAndResetBtn" type="button" class="btn-warn-kuon" style="display:none;">リセットして新規講義へ</button>
+      <button id="endCancelBtn" type="button">閉じる</button>
+    </div>
   </div>
 </div>
 <script>
@@ -2262,6 +2685,8 @@ const JARVIS_MAX_QUESTIONS = 30;      // 1講義あたりの上限
 const JARVIS_CONTEXT_MINUTES = 6;    // 送信する直近の文字起こし
 const JARVIS_CONTEXT_MAX_CHARS = 3500;
 const JARVIS_KEY_STORAGE = "jarvis_gemini_api_key";
+const BOARD_GAS_URL_STORAGE = "companion_board_gas_url";
+const BOARD_GAS_SECRET_STORAGE = "companion_board_gas_secret";
 const JARVIS_MATERIAL_MAX_CHARS = 6000; // 資料テキストを文脈に入れる上限
 // モデル切替チェーン：先頭は無料枠対応の gemini-4-hydrogen（2026-12-17タコピー依頼）。
 // 混雑・失敗したら従来モデルへ順に切り替える。
@@ -2419,7 +2844,8 @@ async function applySavedState(saved) {
   renderJarvisCount();
   renderJarvisHistory();
   if (state.questions.length) $("questions").textContent = state.questions.join("\n");
-  if (state.sentences.length || state.audioChunks.length) { $("dlLog").disabled = false; $("dlAudio").disabled = false; }
+  if (state.sentences.length || state.jarvis.interactions.length || state.audioChunks.length) { $("dlLog").disabled = false; }
+  if (state.audioChunks.length) { $("dlAudio").disabled = false; }
   if (state.startTime) $("elapsed").textContent = fmtElapsed(Date.now() - state.startTime);
   const summary = savedStateSummary(saved, state.audioChunks.length);
   notice("前回の講義状態を復元しました（" + summary + "）。資料（PDF・画像）は再追加が必要です。別の授業なら「新規講義（リセット）」で消せます。");
@@ -2473,9 +2899,14 @@ async function clearSavedState() {
   clearInterval(state.timerId); state.timerId = null;
   state.recording = false;
   document.body.classList.remove("recording");
-  // 資料も含めてすべてクリア（APIキーは消さない）
-  for (const m of state.materials) { try { URL.revokeObjectURL(m.url); } catch (e) {} }
+  // 資料も含めてすべてクリア（APIキー・連絡ボードGAS設定は消さない）
+  for (const m of state.materials) {
+    m._disposed = true;
+    if (m._pdfDoc) { try { m._pdfDoc.destroy(); } catch (e) {} m._pdfDoc = null; }
+    try { URL.revokeObjectURL(m.url); } catch (e) {}
+  }
   state.materials = []; state.materialOpenIndex = -1;
+  if (typeof cleanupPdfViewer === "function") cleanupPdfViewer();
   pendingSavedState = null;
   try { localStorage.removeItem(LECTURE_STATE_STORAGE); } catch (e) {}
   await idbClearChunks();
@@ -2484,6 +2915,7 @@ async function clearSavedState() {
   state.hits = new Map(); state.jarvis = { interactions: [], count: 0 };
   state.questions = []; state.audioChunks = []; state.chunkSeq = 0;
   state.startTime = null; state.pendingResume = false;
+  endSessionSent = false; endSessionDownloaded = false;
   $("transcript").textContent = ""; $("interim").textContent = "";
   $("questions").textContent = "まだ生成されていません。";
   $("jarvisInput").value = ""; $("jarvisError").textContent = "";
@@ -2505,10 +2937,15 @@ async function clearSavedState() {
     await idbClearChunks();
     suppressSave = false;
   }, 800);
-  notice("リセットしました。文字起こし・ジャービス履歴・質問リスト・録音音声・資料をすべて消しました（APIキーは保持）。新規講義を開始できます。");
+  notice("リセットしました。文字起こし・ジャービス履歴・質問リスト・録音音声・資料をすべて消しました（APIキー・GAS設定は保持）。新規講義を開始できます。");
 }
 function confirmAndClearSavedState() {
-  if (confirm("前回の授業の記憶（文字起こし・ジャービス履歴・質問リスト・録音音声・資料）をすべて消して、新規講義を始めますか？\nAPIキーは消えません。")) {
+  const src = getActiveLogSource();
+  if (hasLectureLogContent(src)) {
+    openEndLectureModal("reset");
+    return;
+  }
+  if (confirm("前回の授業の記憶（文字起こし・ジャービス履歴・質問リスト・録音音声・資料）をすべて消して、新規講義を始めますか？\nAPIキー・連絡ボードGAS設定は消えません。")) {
     clearSavedState();
   }
 }
@@ -2526,6 +2963,8 @@ function addSentence(text) {
   state.sentences.push(t);
   state.sentenceTimes.push(Date.now());
   state.finalText += t + "\n";
+  endSessionSent = false;
+  $("dlLog").disabled = false;
   $("transcript").textContent = state.finalText;
   for (const g of GLOSSARY) {
     let idx = 0, count = 0;
@@ -2551,13 +2990,13 @@ function renderAnnotations() {
 function splitSentences(text) {
   return text.split(/(?<=[。．！？\n])/).map(s => s.trim()).filter(Boolean);
 }
-function generateQuestions() {
+function generateQuestionsFrom(sentences, hitsArr) {
   const used = new Set();
   const qs = [];
-  for (const h of [...state.hits.values()].sort((a, b) => b.count - a.count)) {
+  for (const h of [...(hitsArr || [])].sort((a, b) => (b.count || 0) - (a.count || 0))) {
     qs.push("・用語を確認する：「" + h.term + "（" + h.reading + "）」— " + h.meaning);
   }
-  const sents = splitSentences(state.finalText);
+  const sents = splitSentences((sentences || []).map(t => t + "\n").join(""));
   const cats = [
     { name: "講義で重要とされた点を確認する", test: s => IMPORTANCE.some(m => s.includes(m)) },
     { name: "定義を確認する", test: s => /(とは|である|をいう|と定義)/.test(s) },
@@ -2570,6 +3009,9 @@ function generateQuestions() {
     }
   }
   return qs;
+}
+function generateQuestions() {
+  return generateQuestionsFrom(state.sentences, [...state.hits.values()]);
 }
 
 // --- Jarvis：文脈づくり・呼び出し・表示 ---
@@ -3005,6 +3447,8 @@ async function askJarvis(presetText) {
       partial: !!result.partial
     });
     state.jarvis.count++; // 成功した質問だけ上限に数える
+    endSessionSent = false;
+    $("dlLog").disabled = false;
     $("jarvisInput").value = "";
     renderJarvisCount();
     renderJarvisHistory();
@@ -3030,12 +3474,595 @@ async function askJarvis(presetText) {
     jarvisThinkingText("JARVIS 思考中");
   }
 }
-function openKeyModal() {
+function getBoardGasConfig() {
+  try {
+    return {
+      url: (localStorage.getItem(BOARD_GAS_URL_STORAGE) || "").trim(),
+      secret: (localStorage.getItem(BOARD_GAS_SECRET_STORAGE) || "").trim()
+    };
+  } catch (e) {
+    return { url: "", secret: "" };
+  }
+}
+function isValidGasUrl(url) {
+  if (!url) return false;
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:";
+  } catch (e) {
+    return false;
+  }
+}
+function isBoardGasConfigured() {
+  const cfg = getBoardGasConfig();
+  return isValidGasUrl(cfg.url) && !!cfg.secret;
+}
+function setGasStatus(msg, isErr) {
+  const el = $("gasStatus");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.classList.toggle("err", !!isErr);
+}
+function openKeyModal(focusTarget) {
   $("apiKeyInput").value = getJarvisApiKey();
   $("keyStatus").textContent = getJarvisApiKey() ? "キーが保存されています。" : "";
+  const gasCfg = getBoardGasConfig();
+  $("gasUrlInput").value = gasCfg.url;
+  $("gasSecretInput").value = gasCfg.secret;
+  setGasStatus(isBoardGasConfigured() ? "GAS URL・共有シークレットが保存されています（この端末内のみ）。" : "", false);
   $("keyModal").classList.add("open");
+  if (focusTarget === "gas") {
+    const sec = $("gasSettingsSection");
+    if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => { try { $("gasUrlInput").focus(); } catch (e) {} }, 60);
+  }
 }
-function closeKeyModal() { $("keyModal").classList.remove("open"); }
+function closeKeyModal() {
+  $("keyModal").classList.remove("open");
+  if ($("endLectureModal") && $("endLectureModal").classList.contains("open")) {
+    refreshEndModalGasUi(false);
+    updateEndModalPreview();
+  }
+}
+
+// --- 授業終了・リセット時：Drive保存用ログ生成＆連絡ボードGASデスク宛結果行送信 ---
+let endModalMode = "finish";
+let endActionRunning = false;
+let endAiSummarizing = false;
+let endSessionSent = false;
+let endSessionDownloaded = false;
+let endModalSource = null;
+
+function hasLectureLogContent(src) {
+  if (!src) return false;
+  return !!(
+    (src.sentences && src.sentences.length) ||
+    (src.interactions && src.interactions.length) ||
+    (src.questions && src.questions.length)
+  );
+}
+function getActiveLogSource() {
+  const hasCur = state.sentences.length || state.jarvis.interactions.length || state.questions.length;
+  if (hasCur || !pendingSavedState) {
+    const hitsArr = [...state.hits.values()];
+    const qs = state.questions.length ? state.questions.slice() : generateQuestionsFrom(state.sentences, hitsArr);
+    const curMat = currentMaterial();
+    return {
+      fromPending: false,
+      startTime: state.startTime,
+      sentences: state.sentences.slice(),
+      hits: hitsArr,
+      interactions: state.jarvis.interactions.slice(),
+      questions: qs,
+      materials: state.materials.map(m => m.name),
+      openedMaterial: curMat ? curMat.name : ""
+    };
+  }
+  const s = pendingSavedState;
+  const sentences = Array.isArray(s.sentences) ? s.sentences.slice() : [];
+  const hitsArr = Array.isArray(s.hits) ? s.hits.slice() : [];
+  const interactions = (s.jarvis && Array.isArray(s.jarvis.interactions)) ? s.jarvis.interactions.slice() : [];
+  const qs = (Array.isArray(s.questions) && s.questions.length) ? s.questions.slice() : generateQuestionsFrom(sentences, hitsArr);
+  return {
+    fromPending: true,
+    startTime: s.startTime || s.savedAt || null,
+    endedAt: s.savedAt || null,
+    sentences: sentences,
+    hits: hitsArr,
+    interactions: interactions,
+    questions: qs,
+    materials: [],
+    openedMaterial: ""
+  };
+}
+function stripSvgForRow(text) {
+  return String(text || "")
+    .replace(/```svg[ \t]*\n[\s\S]*?(?:```|$)/gi, "（SVG図）")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+function buildLocalTranscriptSummary(src) {
+  const sentences = (src && src.sentences ? src.sentences : [])
+    .filter(s => s && !s.startsWith("（リロードにより録音が途切れた区間"));
+  const hits = (src && src.hits ? src.hits : []).slice().sort((a, b) => (b.count || 0) - (a.count || 0));
+  const interactions = (src && src.interactions) ? src.interactions : [];
+  if (!sentences.length) {
+    if (interactions.length) {
+      return "文字起こしはありません。J.A.R.V.I.S. への質問・回答 " + interactions.length + "件のみ記録されています。";
+    }
+    return "（文字起こしはありません）";
+  }
+  const lines = [];
+  if (hits.length) {
+    lines.push("【頻出用語】" + hits.slice(0, 6).map(h => h.term + "(" + h.count + ")").join("、"));
+  }
+  const picked = [];
+  const seen = new Set();
+  const addPick = s => {
+    const clean = String(s || "").replace(/\s+/g, " ").trim();
+    if (!clean || seen.has(clean)) return;
+    seen.add(clean);
+    picked.push(clean.length > 110 ? clean.slice(0, 109) + "…" : clean);
+  };
+  for (const s of sentences) {
+    if (picked.length >= 5) break;
+    if (IMPORTANCE.some(k => s.includes(k))) addPick(s);
+  }
+  for (const s of sentences) {
+    if (picked.length >= 5) break;
+    if (/(とは|である|をいう|と定義|まとめ|結論)/.test(s)) addPick(s);
+  }
+  if (picked.length < 3) {
+    const idxs = sentences.length <= 3
+      ? sentences.map((_, i) => i)
+      : [0, Math.floor(sentences.length / 2), sentences.length - 1];
+    for (const idx of idxs) {
+      if (picked.length >= 4) break;
+      addPick(sentences[idx]);
+    }
+  }
+  if (picked.length) {
+    lines.push("【要点抜粋】");
+    for (const p of picked) lines.push("・" + p);
+  }
+  const totalChars = sentences.reduce((acc, s) => acc + s.length, 0);
+  lines.push("（全" + sentences.length + "発話・約" + totalChars + "文字）");
+  return lines.join("\n");
+}
+function formatDateParts(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return {
+    ymd: y + "-" + m + "-" + day,
+    stamp: y + "-" + m + "-" + day + "_" + hh + mm,
+    display: y + "-" + m + "-" + day + " " + hh + ":" + mm
+  };
+}
+function sanitizeFileNamePart(s) {
+  return String(s || "")
+    .replace(/[\\/:*?"<>|\x00-\x1f]/g, " ")
+    .replace(/\s+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 40);
+}
+function inferDefaultLectureTitle(src) {
+  const mat = (src && src.openedMaterial) || (src && src.materials && src.materials[0]) || "";
+  if (!mat) return "";
+  return mat.replace(/\.(pdf|png|jpe?g|webp|gif)$/i, "").trim();
+}
+function buildLectureEndBundle(src, titleOverride, summaryOverride) {
+  const now = new Date();
+  const nowMs = now.getTime();
+  const endTimeMs = (src && src.fromPending && src.endedAt) ? src.endedAt : nowMs;
+  const startTimeMs = (src && src.startTime) ? src.startTime : endTimeMs;
+  const durationSec = (src && src.startTime) ? Math.max(0, Math.round((endTimeMs - startTimeMs) / 1000)) : 0;
+  const durationText = fmtElapsed(durationSec * 1000);
+  const startFmt = formatDateParts(new Date(startTimeMs));
+  const endFmt = formatDateParts(new Date(endTimeMs));
+  const rawTitle = (titleOverride != null ? String(titleOverride) : "").trim();
+  const title = rawTitle || ("講義_" + endFmt.ymd);
+  const safeTitle = sanitizeFileNamePart(rawTitle);
+  const driveFileName = endFmt.stamp + "_講義ログ" + (safeTitle ? "_" + safeTitle : "") + ".md";
+  const jsonFileName = endFmt.stamp + "_講義ログ" + (safeTitle ? "_" + safeTitle : "") + ".json";
+  const summaryText = (summaryOverride != null ? String(summaryOverride) : buildLocalTranscriptSummary(src)).trim() || "（要約なし）";
+  const interactions = (src && src.interactions) ? src.interactions : [];
+  const unresolved = interactions.filter(it => it && it.unresolved);
+  const hits = (src && src.hits ? src.hits : []).slice().sort((a, b) => (b.count || 0) - (a.count || 0));
+  const questions = (src && src.questions) ? src.questions : [];
+  const sentences = (src && src.sentences) ? src.sentences : [];
+  const materials = (src && src.materials) ? src.materials : [];
+
+  // Drive保存用 Markdown（GAS URLや共有シークレットは一切含めない）
+  const md = [];
+  md.push("# 講義ログ：" + title);
+  md.push("");
+  md.push("- 記録日時：" + startFmt.display + " 〜 " + endFmt.display);
+  md.push("- 講義時間：" + durationText + "（" + durationSec + "秒）");
+  md.push("- 参照資料：" + (materials.length ? materials.join("、") : "なし"));
+  md.push("- 質問・回答：" + interactions.length + "件（未解決：" + unresolved.length + "件）");
+  md.push("- 文字起こし発話数：" + sentences.length + "件");
+  md.push("");
+  md.push("## 文字起こし要約");
+  md.push("");
+  md.push(summaryText);
+  md.push("");
+  md.push("## J.A.R.V.I.S. 質問・回答");
+  md.push("");
+  if (!interactions.length) {
+    md.push("（質問・回答はありません）");
+  } else {
+    interactions.forEach((it, idx) => {
+      md.push("### Q" + (idx + 1) + ". " + (it.question || "") + (it.at ? "（" + it.at + "）" : "") + (it.unresolved ? " [未解決]" : ""));
+      md.push("");
+      md.push(String(it.answer || ""));
+      md.push("");
+    });
+  }
+  if (unresolved.length) {
+    md.push("## 未解決の質問（要復習）");
+    md.push("");
+    unresolved.forEach(it => {
+      md.push("- " + (it.question || "") + (it.at ? "（" + it.at + "）" : ""));
+    });
+    md.push("");
+  }
+  if (hits.length) {
+    md.push("## 検出された用語");
+    md.push("");
+    hits.forEach(h => {
+      md.push("- **" + h.term + "**（" + h.reading + "）×" + h.count + "：" + h.meaning);
+    });
+    md.push("");
+  }
+  if (questions.length) {
+    md.push("## 確認・質問リスト（自動抽出）");
+    md.push("");
+    questions.forEach(q => md.push(q));
+    md.push("");
+  }
+  md.push("## 文字起こし全文");
+  md.push("");
+  md.push(sentences.length ? sentences.join("\n") : "（文字起こしはありません）");
+  md.push("");
+  const markdown = md.join("\n");
+
+  const jsonObj = {
+    lectureTitle: title,
+    startedAt: new Date(startTimeMs).toISOString(),
+    endedAt: new Date(endTimeMs).toISOString(),
+    durationSec: durationSec,
+    materials: materials,
+    driveFileName: driveFileName,
+    transcriptSummary: summaryText,
+    transcript: sentences,
+    annotationHits: hits,
+    questions: questions,
+    jarvisInteractions: interactions,
+    unresolvedQuestions: unresolved.map(it => ({ question: it.question, answer: it.answer, at: it.at }))
+  };
+
+  const oneLineSummary = summaryText.replace(/\s+/g, " ").trim().slice(0, 260);
+  const resultRowText = "[講義ログ] " + title + "（" + endFmt.display + " / " + durationText + "）"
+    + " | 質問" + interactions.length + "件（未解決" + unresolved.length + "件）"
+    + " | 要約: " + oneLineSummary
+    + " | Drive: " + driveFileName;
+
+  // 連絡ボードGAS送信用ペイロード（secret は送信実行直前にのみ付与し、プレビュー・保存には含めない）
+  const gasPayload = {
+    kind: "lecture_result",
+    to: "デスク",
+    from: "講義コンパニオン",
+    sentAt: now.toISOString(),
+    date: endFmt.display,
+    lectureTitle: title,
+    durationSec: durationSec,
+    durationText: durationText,
+    transcriptSummary: summaryText.slice(0, 3000),
+    qaCount: interactions.length,
+    unresolvedCount: unresolved.length,
+    qa: interactions.map(it => ({
+      at: it.at || "",
+      question: String(it.question || "").slice(0, 500),
+      answer: stripSvgForRow(it.answer || "").slice(0, 1200),
+      unresolved: !!it.unresolved
+    })),
+    unresolvedQuestions: unresolved.map(it => ({
+      at: it.at || "",
+      question: String(it.question || "").slice(0, 500),
+      answer: stripSvgForRow(it.answer || "").slice(0, 800)
+    })),
+    detectedTerms: hits.slice(0, 15).map(h => h.term + "(" + h.count + ")"),
+    materials: materials,
+    driveFileName: driveFileName,
+    resultRowText: resultRowText.slice(0, 1500)
+  };
+
+  const previewLines = [
+    "宛先: デスク（連絡ボードGAS・結果行）",
+    "講義名: " + title + "（" + endFmt.display + " / " + durationText + "）",
+    "Drive保存ファイル名: " + driveFileName,
+    "質問・回答: " + interactions.length + "件（未解決: " + unresolved.length + "件）",
+    "結果行サマリー: " + resultRowText
+  ];
+  if (interactions.length) {
+    previewLines.push("--- 質問・回答（先頭3件） ---");
+    interactions.slice(0, 3).forEach((it, idx) => {
+      const qShort = String(it.question || "").replace(/\s+/g, " ").slice(0, 80);
+      const aShort = stripSvgForRow(it.answer || "").replace(/\s+/g, " ").slice(0, 100);
+      previewLines.push("Q" + (idx + 1) + (it.unresolved ? "[未解決]" : "") + ": " + qShort);
+      previewLines.push("A" + (idx + 1) + ": " + aShort + (String(it.answer || "").length > 100 ? "…" : ""));
+    });
+    if (interactions.length > 3) previewLines.push("…ほか " + (interactions.length - 3) + "件");
+  }
+
+  return {
+    title: title,
+    driveFileName: driveFileName,
+    jsonFileName: jsonFileName,
+    durationSec: durationSec,
+    durationText: durationText,
+    markdown: markdown,
+    jsonObj: jsonObj,
+    gasPayload: gasPayload,
+    previewText: previewLines.join("\n")
+  };
+}
+
+async function sendDeskResultRowToGas(bundle) {
+  const cfg = getBoardGasConfig();
+  if (!isValidGasUrl(cfg.url) || !cfg.secret) {
+    throw new Error("連絡ボードGASのURLまたは共有シークレットが設定されていません。");
+  }
+  const bodyObj = Object.assign({ secret: cfg.secret }, bundle.gasPayload);
+  const controller = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  const timer = setTimeout(() => {
+    if (controller) { try { controller.abort(); } catch (e) {} }
+  }, 20000);
+  try {
+    // GAS Web App は application/json の CORS プリフライト(OPTIONS)に応答しないため
+    // text/plain;charset=UTF-8 でJSON文字列をPOSTする（GAS側: JSON.parse(e.postData.contents)）
+    const res = await fetch(cfg.url, {
+      method: "POST",
+      mode: "cors",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      body: JSON.stringify(bodyObj),
+      signal: controller ? controller.signal : undefined
+    });
+    const text = await res.text().catch(() => "");
+    if (!res.ok) {
+      throw new Error("HTTP " + res.status + (text ? "（" + text.slice(0, 120) + "）" : ""));
+    }
+    const ctype = (res.headers && res.headers.get && res.headers.get("content-type")) || "";
+    if (ctype.includes("text/html") || /^\s*<!doctype\s+html/i.test(text) || /^\s*<html/i.test(text)) {
+      throw new Error("GASからHTML応答が返されました。Webアプリの公開権限またはURL（/exec）を確認してください。");
+    }
+    if (text) {
+      let parsed = null;
+      try { parsed = JSON.parse(text); } catch (e) {}
+      if (parsed && (parsed.ok === false || parsed.status === "error" || parsed.error)) {
+        throw new Error(String(parsed.error || parsed.message || "GAS側でエラーが返されました。"));
+      }
+      return parsed || { ok: true, raw: text.slice(0, 200) };
+    }
+    return { ok: true };
+  } catch (e) {
+    if (e && e.name === "AbortError") {
+      throw new Error("タイムアウトしました（20秒）。通信状況とGAS URLを確認してください。");
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function setEndModalStatus(msg, kind) {
+  const el = $("endModalStatus");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.classList.toggle("ok", kind === "ok");
+  el.classList.toggle("err", kind === "err");
+}
+function updateEndConfirmButtonLabel() {
+  const btn = $("endConfirmBtn");
+  const dl = $("endOptDownload").checked;
+  const gas = $("endOptGas").checked && !$("endOptGas").disabled;
+  if (endActionRunning) return;
+  if (endModalMode === "reset") {
+    btn.disabled = false;
+    if (dl && gas) btn.textContent = "確認して保存・送信してリセット";
+    else if (dl) btn.textContent = "Drive用ログを保存してリセット";
+    else if (gas) btn.textContent = "確認してデスク送信してリセット";
+    else btn.textContent = "確認してリセットする";
+  } else {
+    if (dl && gas) { btn.disabled = false; btn.textContent = "確認してDrive用保存＋デスク送信"; }
+    else if (dl) { btn.disabled = false; btn.textContent = "Drive保存用ログをダウンロード"; }
+    else if (gas) { btn.disabled = false; btn.textContent = "確認してデスク宛に送信"; }
+    else { btn.disabled = true; btn.textContent = "保存または送信を選択してください"; }
+  }
+}
+function refreshEndModalGasUi(resetCheck) {
+  const configured = isBoardGasConfigured();
+  const badge = $("endGasConfigBadge");
+  const chk = $("endOptGas");
+  const wrap = $("endOptGasWrap");
+  const label = $("endOptGasLabel");
+  if (configured) {
+    const cfg = getBoardGasConfig();
+    let host = "";
+    try { host = new URL(cfg.url).host; } catch (e) {}
+    badge.textContent = endSessionSent ? "GAS送信済み（" + host + "）" : "GAS設定済み（" + host + "）";
+    badge.className = "end-badge ok";
+    chk.disabled = false;
+    wrap.classList.remove("disabled");
+    if (resetCheck) chk.checked = !endSessionSent;
+    label.textContent = endSessionSent
+      ? "連絡ボードGAS経由でデスク宛結果行を再送する（この講義は送信済み）"
+      : "連絡ボードGAS経由でデスク宛結果行を送信する（確認後のみ実行）";
+  } else {
+    badge.textContent = "GAS未設定（任意）";
+    badge.className = "end-badge ng";
+    chk.checked = false;
+    chk.disabled = true;
+    wrap.classList.add("disabled");
+    label.textContent = "連絡ボードGAS経由でデスク宛結果行を送信する（未設定：「GAS送信設定」でURLと共有シークレットを手入力）";
+  }
+  updateEndConfirmButtonLabel();
+}
+function updateEndModalPreview() {
+  if (!endModalSource) return;
+  const bundle = buildLectureEndBundle(endModalSource, $("endLectureTitleInput").value, $("endSummaryInput").value);
+  $("endPayloadPreview").textContent = bundle.previewText;
+}
+function openEndLectureModal(mode) {
+  endModalMode = mode === "reset" ? "reset" : "finish";
+  endModalSource = getActiveLogSource();
+  const src = endModalSource;
+  if (endModalMode === "reset") {
+    $("endModalTitle").textContent = "新規講義（リセット）前のログ保存・デスク送信";
+    $("endModalLead").textContent = (src.fromPending ? "未処理の前回保存データがあります。" : "")
+      + "リセットすると現在の講義記憶（文字起こし・ジャービス履歴・質問リスト・録音音声・資料）は消えます（APIキー・GAS設定は保持）。リセット前にDrive保存用ログのダウンロードや、確認のうえでのデスク宛送信を行えます。";
+    $("endResetOnlyBtn").style.display = "";
+    $("endFinishAndResetBtn").style.display = "none";
+    $("endCancelBtn").textContent = "キャンセル";
+  } else {
+    $("endModalTitle").textContent = "授業終了 — ログ保存・デスク送信";
+    $("endModalLead").textContent = "質問・回答・文字起こし要約を確認し、Google Drive保存用ログのダウンロードと、連絡ボードGAS経由でのデスク宛結果行送信を行えます。送信はこの画面で確認ボタンを押したあとだけ実行されます。";
+    $("endResetOnlyBtn").style.display = "none";
+    $("endFinishAndResetBtn").style.display = "";
+    $("endCancelBtn").textContent = "閉じる";
+  }
+
+  const unresolvedCount = src.interactions.filter(it => it && it.unresolved).length;
+  const stats = [
+    "文字起こし " + src.sentences.length + "発話",
+    "質問・回答 " + src.interactions.length + "件",
+    "未解決 " + unresolvedCount + "件",
+    "検出用語 " + src.hits.length + "件"
+  ];
+  if (src.materials.length) stats.push("資料 " + src.materials.length + "件");
+  $("endStatsBar").innerHTML = stats.map(s => '<span class="end-stat-pill">' + escapeHtml(s) + "</span>").join("");
+
+  $("endLectureTitleInput").value = inferDefaultLectureTitle(src);
+  $("endSummaryInput").value = buildLocalTranscriptSummary(src);
+  $("endOptDownload").checked = true;
+  const aiBtn = $("endAiSummaryBtn");
+  aiBtn.disabled = !src.sentences.length;
+  aiBtn.textContent = "AIで要約を整える";
+  setEndModalStatus("", "");
+  refreshEndModalGasUi(true);
+  updateEndModalPreview();
+  $("endLectureModal").classList.add("open");
+}
+function closeEndLectureModal() {
+  if (endActionRunning) return;
+  $("endLectureModal").classList.remove("open");
+}
+function startEndLectureFlow() {
+  if (state.recording) stop();
+  else if (state.sentences.length && !state.questions.length) {
+    state.questions = generateQuestions();
+    $("questions").textContent = state.questions.length ? state.questions.join("\n") : "（生成できる項目がありませんでした）";
+    $("dlLog").disabled = false;
+    saveState();
+  }
+  openEndLectureModal("finish");
+}
+async function generateAiLectureSummary() {
+  if (endAiSummarizing || !endModalSource) return;
+  if (!endModalSource.sentences.length) {
+    setEndModalStatus("文字起こしがないためAI要約は生成できません。", "err");
+    return;
+  }
+  const key = getJarvisApiKey();
+  if (!key) {
+    setEndModalStatus("AI要約には Gemini APIキーが必要です（「APIキー設定」から設定できます）。ローカル要約のままでも保存・送信できます。", "err");
+    return;
+  }
+  const provider = JARVIS_PROVIDERS[jarvisProvider];
+  if (!provider || !provider.implemented) return;
+  endAiSummarizing = true;
+  const btn = $("endAiSummaryBtn");
+  btn.disabled = true;
+  btn.textContent = "要約生成中…";
+  setEndModalStatus("Gemini APIで文字起こし要約を作成しています…", "");
+  try {
+    const joined = endModalSource.sentences.join("\n").slice(-6000);
+    const terms = endModalSource.hits.slice(0, 10).map(h => h.term).join("、");
+    const prompt = "以下は大学講義の文字起こしです。授業後の振り返りとデスク共有のため、日本語で簡潔に要約してください。\n"
+      + "・重要なテーマ・定義・ポイントを箇条書き3〜5点、全体250字以内\n"
+      + "・文字起こしにない内容は書かないこと\n"
+      + (terms ? "【検出用語】" + terms + "\n" : "")
+      + "【文字起こし】\n" + joined;
+    const makeBody = model => provider.buildBody(prompt, null, model);
+    const res = await jarvisCallWithRetry(provider, key, makeBody, null, null);
+    if (res && res.answer) {
+      $("endSummaryInput").value = res.answer.trim();
+      updateEndModalPreview();
+      setEndModalStatus("AI要約を反映しました。必要に応じて編集してから保存・送信してください。", "ok");
+    }
+  } catch (e) {
+    setEndModalStatus("AI要約の作成に失敗しました（ローカル要約のまま保存・送信できます）：" + jarvisFriendlyError(e), "err");
+  } finally {
+    endAiSummarizing = false;
+    btn.disabled = !endModalSource || !endModalSource.sentences.length;
+    btn.textContent = "AIで要約を整える";
+  }
+}
+async function runEndLectureConfirm() {
+  if (endActionRunning || !endModalSource) return;
+  const wantDownload = $("endOptDownload").checked;
+  const wantGas = $("endOptGas").checked && !$("endOptGas").disabled;
+  const bundle = buildLectureEndBundle(endModalSource, $("endLectureTitleInput").value, $("endSummaryInput").value);
+  endActionRunning = true;
+  const btns = ["endConfirmBtn", "endDownloadJsonBtn", "endGasSettingsBtn", "endResetOnlyBtn", "endFinishAndResetBtn", "endCancelBtn"];
+  btns.forEach(id => { const el = $(id); if (el) el.disabled = true; });
+  const doneMsgs = [];
+  try {
+    if (wantDownload) {
+      download(bundle.driveFileName, new Blob([bundle.markdown], { type: "text/markdown;charset=utf-8" }));
+      endSessionDownloaded = true;
+      doneMsgs.push("Drive保存用ログ（" + bundle.driveFileName + "）をダウンロードしました。");
+      setEndModalStatus(doneMsgs.join("\n"), "ok");
+    }
+    if (wantGas) {
+      setEndModalStatus((doneMsgs.length ? doneMsgs.join("\n") + "\n" : "") + "連絡ボードGASへデスク宛結果行を送信中…", "");
+      await sendDeskResultRowToGas(bundle);
+      endSessionSent = true;
+      doneMsgs.push("連絡ボードGAS経由でデスク宛結果行を送信しました。");
+      setEndModalStatus(doneMsgs.join("\n"), "ok");
+    }
+    if (endModalMode === "reset") {
+      endActionRunning = false;
+      $("endLectureModal").classList.remove("open");
+      await clearSavedState();
+      if (doneMsgs.length) {
+        notice(doneMsgs.join(" ") + " 講義データをリセットしました（APIキー・GAS設定は保持）。");
+      }
+      return;
+    }
+    refreshEndModalGasUi(true);
+    updateEndModalPreview();
+    if (doneMsgs.length) {
+      setEndModalStatus(doneMsgs.join("\n"), "ok");
+      notice(doneMsgs.join(" "));
+    }
+  } catch (e) {
+    const errText = (e && e.message) ? e.message : "通信に失敗しました。";
+    const prefix = doneMsgs.length ? doneMsgs.join("\n") + "\n" : "";
+    const resetHint = endModalMode === "reset"
+      ? "\n講義データは消去していません。GAS設定や通信状況を確認して再試行するか、「保存・送信せずリセット」を選んでください。"
+      : "\nGAS設定や通信状況を確認して再試行してください。";
+    setEndModalStatus(prefix + "デスク宛送信に失敗しました：" + errText + resetHint, "err");
+  } finally {
+    endActionRunning = false;
+    btns.forEach(id => { const el = $(id); if (el) el.disabled = false; });
+    updateEndConfirmButtonLabel();
+  }
+}
 
 function startRecognition() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -3118,6 +4145,8 @@ function setMaterialsCollapsed(collapsed) {
   $("materialsControls").classList.toggle("collapsed", collapsed);
   $("materialsToggleBtn").textContent = collapsed ? "資料欄を開く" : "資料欄を折りたたむ";
 }
+const PDFJS_CMAP_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/";
+const PDFJS_STD_FONT_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/";
 let pdfJsPromise = null;
 function loadPdfJs() {
   if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
@@ -3130,21 +4159,44 @@ function loadPdfJs() {
           window.pdfjsLib.GlobalWorkerOptions.workerSrc =
             "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
           resolve(window.pdfjsLib);
-        } catch (e) { reject(e); }
+        } catch (e) { pdfJsPromise = null; reject(e); }
       };
-      sc.onerror = () => reject(new Error("pdf.js の読み込みに失敗しました。"));
+      sc.onerror = () => { pdfJsPromise = null; reject(new Error("pdf.js の読み込みに失敗しました。")); };
       document.head.appendChild(sc);
     });
   }
   return pdfJsPromise;
 }
+async function getPdfDocument(material) {
+  if (material._pdfDoc) return material._pdfDoc;
+  if (!material._pdfDocPromise) {
+    material._pdfDocPromise = (async () => {
+      const pdfjs = await loadPdfJs();
+      const buf = await material.file.arrayBuffer();
+      const doc = await pdfjs.getDocument({
+        data: buf,
+        cMapUrl: PDFJS_CMAP_URL,
+        cMapPacked: true,
+        standardFontDataUrl: PDFJS_STD_FONT_URL
+      }).promise;
+      if (material._disposed) {
+        try { doc.destroy(); } catch (e) {}
+        throw new Error("disposed");
+      }
+      material._pdfDoc = doc;
+      return doc;
+    })().catch(err => {
+      material._pdfDocPromise = null;
+      throw err;
+    });
+  }
+  return material._pdfDocPromise;
+}
 async function extractPdfText(material) {
   material.textStatus = "pending";
   renderMaterialsList(); renderJarvisRef();
   try {
-    const pdfjs = await loadPdfJs();
-    const buf = await material.file.arrayBuffer();
-    const pdf = await pdfjs.getDocument({ data: buf }).promise;
+    const pdf = await getPdfDocument(material);
     const pages = [];
     let total = 0;
     for (let i = 1; i <= pdf.numPages; i++) {
@@ -3162,6 +4214,245 @@ async function extractPdfText(material) {
     material.textStatus = "failed";
   }
   renderMaterialsList(); renderJarvisRef();
+}
+
+// --- PDF表示（PDF.js Canvas + テキストレイヤー有効化で直接選択・コピー＆ペースト可） ---
+let pdfRenderToken = 0;
+let pdfObserver = null;
+let pdfActiveTasks = [];
+let pdfZoomFactor = 1.0;
+let pdfTotalPages = 0;
+let pdfLastViewerWidth = 0;
+let pdfScrollRaf = 0;
+
+function cleanupPdfViewer() {
+  pdfRenderToken++;
+  if (pdfObserver) {
+    try { pdfObserver.disconnect(); } catch (e) {}
+    pdfObserver = null;
+  }
+  for (const t of pdfActiveTasks) {
+    try { if (t && typeof t.cancel === "function") t.cancel(); } catch (e) {}
+  }
+  pdfActiveTasks = [];
+  pdfTotalPages = 0;
+  const pagesEl = $("pdfPages");
+  if (pagesEl) pagesEl.innerHTML = "";
+  const stEl = $("pdfStatus");
+  if (stEl) stEl.textContent = "";
+  const ctrlEl = $("pdfControls");
+  if (ctrlEl) ctrlEl.style.display = "none";
+  const viewerEl = $("pdfViewer");
+  if (viewerEl) viewerEl.style.display = "none";
+  const infoEl = $("pdfPageInfo");
+  if (infoEl) infoEl.textContent = "";
+}
+
+function updatePdfPageIndicator() {
+  const viewer = $("pdfViewer");
+  const infoEl = $("pdfPageInfo");
+  if (!viewer || !infoEl || !pdfTotalPages || viewer.style.display === "none") return;
+  const slots = viewer.querySelectorAll(".pdf-page-slot");
+  if (!slots.length) return;
+  const mid = viewer.scrollTop + viewer.clientHeight * 0.35;
+  let current = 1;
+  for (let i = 0; i < slots.length; i++) {
+    if (slots[i].offsetTop <= mid) current = i + 1;
+    else break;
+  }
+  infoEl.textContent = current + " / " + pdfTotalPages;
+}
+
+function updatePdfZoomLabel() {
+  const fitBtn = $("pdfZoomFit");
+  if (!fitBtn) return;
+  fitBtn.textContent = Math.abs(pdfZoomFactor - 1) < 0.01 ? "幅合わせ" : Math.round(pdfZoomFactor * 100) + "%";
+}
+
+async function renderPdfMaterial(material, opts) {
+  const preserveScroll = !!(opts && opts.preserveScroll);
+  const viewer = $("pdfViewer");
+  const prevRatio = preserveScroll && viewer.scrollHeight > 0 ? viewer.scrollTop / viewer.scrollHeight : 0;
+  cleanupPdfViewer();
+  const token = pdfRenderToken;
+  const frame = $("materialFrame");
+  const img = $("materialImg");
+  img.style.display = "none"; img.removeAttribute("src");
+  frame.style.display = "none"; frame.removeAttribute("src");
+  viewer.style.display = "block";
+  $("pdfControls").style.display = "inline-flex";
+  $("pdfStatus").textContent = "PDFを読み込み中…（テキスト選択・コピー対応）";
+  updatePdfZoomLabel();
+
+  try {
+    const pdf = await getPdfDocument(material);
+    if (token !== pdfRenderToken) return;
+    const page1 = await pdf.getPage(1);
+    if (token !== pdfRenderToken) return;
+    if (!viewer.clientWidth) await new Promise(r => requestAnimationFrame(r));
+    if (token !== pdfRenderToken) return;
+    pdfLastViewerWidth = viewer.clientWidth || 640;
+    const baseVp = page1.getViewport({ scale: 1 });
+    const availW = Math.max(260, pdfLastViewerWidth - 28);
+    const fitScale = Math.min(2.2, Math.max(0.45, availW / baseVp.width));
+    const targetScale = Math.min(3.0, Math.max(0.4, fitScale * pdfZoomFactor));
+    const estW = Math.floor(baseVp.width * targetScale);
+    const estH = Math.floor(baseVp.height * targetScale);
+    pdfTotalPages = pdf.numPages;
+    $("pdfPageInfo").textContent = "1 / " + pdfTotalPages;
+    $("pdfStatus").textContent = "";
+
+    const pagesEl = $("pdfPages");
+    const frag = document.createDocumentFragment();
+    const slots = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const slot = document.createElement("div");
+      slot.className = "pdf-page-slot";
+      slot.dataset.page = String(p);
+      const meta = document.createElement("div");
+      meta.className = "pdf-page-meta";
+      meta.textContent = "P." + p;
+      const wrap = document.createElement("div");
+      wrap.className = "pdf-page-wrap";
+      wrap.style.width = estW + "px";
+      wrap.style.height = estH + "px";
+      wrap.style.setProperty("--scale-factor", String(targetScale));
+      const canvas = document.createElement("canvas");
+      canvas.className = "pdf-page-canvas";
+      const textLayer = document.createElement("div");
+      textLayer.className = "pdf-text-layer textLayer";
+      wrap.append(canvas, textLayer);
+      slot.append(meta, wrap);
+      frag.appendChild(slot);
+      slots.push(slot);
+    }
+    pagesEl.appendChild(frag);
+    viewer.scrollTop = preserveScroll ? Math.round(prevRatio * viewer.scrollHeight) : 0;
+
+    const renderPage = async (slot) => {
+      if (token !== pdfRenderToken || slot.dataset.rendered === "1" || slot.dataset.rendering === "1") return;
+      slot.dataset.rendering = "1";
+      const pageNum = Number(slot.dataset.page);
+      try {
+        const page = await pdf.getPage(pageNum);
+        if (token !== pdfRenderToken) return;
+        const viewport = page.getViewport({ scale: targetScale });
+        const cssW = Math.floor(viewport.width);
+        const cssH = Math.floor(viewport.height);
+        const outputScale = Math.min(window.devicePixelRatio || 1, 2);
+        const wrap = slot.querySelector(".pdf-page-wrap");
+        const canvas = slot.querySelector(".pdf-page-canvas");
+        const textLayer = slot.querySelector(".pdf-text-layer");
+        wrap.style.width = cssW + "px";
+        wrap.style.height = cssH + "px";
+        wrap.style.setProperty("--scale-factor", String(viewport.scale));
+
+        canvas.width = Math.max(1, Math.floor(viewport.width * outputScale));
+        canvas.height = Math.max(1, Math.floor(viewport.height * outputScale));
+        canvas.style.width = cssW + "px";
+        canvas.style.height = cssH + "px";
+        const ctx = canvas.getContext("2d", { alpha: false });
+        if (ctx) {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          const renderTask = page.render({
+            canvasContext: ctx,
+            viewport: viewport,
+            transform: outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null
+          });
+          pdfActiveTasks.push(renderTask);
+          await renderTask.promise;
+        }
+        if (token !== pdfRenderToken) return;
+
+        textLayer.innerHTML = "";
+        textLayer.style.width = cssW + "px";
+        textLayer.style.height = cssH + "px";
+        textLayer.style.setProperty("--scale-factor", String(viewport.scale));
+        const textContent = await page.getTextContent();
+        if (token !== pdfRenderToken) return;
+        if (window.pdfjsLib && typeof window.pdfjsLib.renderTextLayer === "function") {
+          const tlTask = window.pdfjsLib.renderTextLayer({
+            textContentSource: textContent,
+            container: textLayer,
+            viewport: viewport,
+            textDivs: []
+          });
+          if (tlTask && tlTask.promise) {
+            pdfActiveTasks.push(tlTask);
+            await tlTask.promise;
+          }
+        }
+        if (token !== pdfRenderToken) return;
+        slot.dataset.rendered = "1";
+      } catch (err) {
+        if (token === pdfRenderToken && (!err || err.name !== "RenderingCancelledException")) {
+          /* 個別ページ失敗時は他のページ表示を継続 */
+        }
+      } finally {
+        delete slot.dataset.rendering;
+      }
+    };
+
+    if (typeof IntersectionObserver !== "undefined") {
+      pdfObserver = new IntersectionObserver((entries) => {
+        if (token !== pdfRenderToken) return;
+        for (const entry of entries) {
+          if (entry.isIntersecting) renderPage(entry.target);
+        }
+      }, { root: viewer, rootMargin: "900px 0px" });
+      for (const s of slots) pdfObserver.observe(s);
+    } else {
+      for (const s of slots) renderPage(s);
+    }
+    // 最初の数ページは即座に描画して選択・閲覧を待たせない
+    if (slots[0]) renderPage(slots[0]);
+    if (slots[1]) renderPage(slots[1]);
+    updatePdfPageIndicator();
+  } catch (e) {
+    if (token !== pdfRenderToken) return;
+    // pdf.js が読み込めないオフライン環境等では従来の iframe 表示にフォールバック
+    cleanupPdfViewer();
+    frame.src = material.url + "#toolbar=0&navpanes=0&scrollbar=1&view=FitH";
+    frame.style.display = "block";
+  }
+}
+
+async function copySelectedPdfText() {
+  const sel = window.getSelection ? String(window.getSelection().toString() || "") : "";
+  const btn = $("pdfCopySelection");
+  if (!sel.trim()) {
+    if (btn) {
+      const prev = btn.textContent;
+      btn.textContent = "まず文字を選択";
+      setTimeout(() => { if (btn.textContent === "まず文字を選択") btn.textContent = prev; }, 1400);
+    }
+    return;
+  }
+  let ok = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(sel);
+      ok = true;
+    }
+  } catch (e) {}
+  if (!ok) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = sel;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ok = document.execCommand("copy");
+      ta.remove();
+    } catch (e) {}
+  }
+  if (btn && ok) {
+    btn.textContent = "コピー済み";
+    setTimeout(() => { if (btn.textContent === "コピー済み") btn.textContent = "選択をコピー"; }, 1400);
+  }
 }
 function addMaterials(fileList) {
   let added = 0;
@@ -3213,30 +4504,36 @@ function openMaterial(i) {
   if (!m) return;
   state.materialOpenIndex = i;
   $("materialViewerTitle").textContent = m.name;
+  $("materialViewer").classList.add("open");
+  setMaterialsCollapsed(true);
   const frame = $("materialFrame"), img = $("materialImg");
   if (m.kind === "pdf") {
-    img.style.display = "none"; img.removeAttribute("src");
-    frame.src = m.url + "#toolbar=0&navpanes=0&scrollbar=1&view=FitH"; frame.style.display = "block";
+    pdfZoomFactor = 1.0;
+    renderPdfMaterial(m);
   } else {
+    cleanupPdfViewer();
     frame.style.display = "none"; frame.removeAttribute("src");
     img.src = m.url; img.style.display = "block";
   }
-  $("materialViewer").classList.add("open");
-  setMaterialsCollapsed(true);
   renderMaterialsList();
   renderJarvisRef();
 }
 function closeMaterial() {
   state.materialOpenIndex = -1;
+  cleanupPdfViewer();
   $("materialViewer").classList.remove("open");
   $("materialFrame").removeAttribute("src");
+  $("materialFrame").style.display = "none";
   $("materialImg").removeAttribute("src");
+  $("materialImg").style.display = "none";
   renderMaterialsList();
   renderJarvisRef();
 }
 function removeMaterial(i) {
   const m = state.materials[i];
   if (!m) return;
+  m._disposed = true;
+  if (m._pdfDoc) { try { m._pdfDoc.destroy(); } catch (e) {} m._pdfDoc = null; }
   URL.revokeObjectURL(m.url);
   state.materials.splice(i, 1);
   if (state.materialOpenIndex === i) { closeMaterial(); return; }
@@ -3252,6 +4549,7 @@ function download(name, blob) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 $("recBtn").onclick = () => { if (state.recording) stop(); else start(state.pendingResume); };
+$("endLectureBtn").onclick = startEndLectureFlow;
 $("resumeBtn").onclick = async () => { if (await start(true)) $("resumeBanner").classList.remove("show"); };
 $("clearStateBtn").onclick = confirmAndClearSavedState;
 $("newLectureBtn").onclick = confirmAndClearSavedState;
@@ -3271,6 +4569,45 @@ $("materialsInput").addEventListener("change", e => {
   e.target.value = ""; // 同じファイルを続けて選べるようにする
 });
 $("materialViewerClose").onclick = closeMaterial;
+$("pdfZoomOut").onclick = () => {
+  const m = currentMaterial();
+  if (!m || m.kind !== "pdf") return;
+  pdfZoomFactor = Math.max(0.5, Math.round((pdfZoomFactor - 0.15) * 100) / 100);
+  renderPdfMaterial(m, { preserveScroll: true });
+};
+$("pdfZoomIn").onclick = () => {
+  const m = currentMaterial();
+  if (!m || m.kind !== "pdf") return;
+  pdfZoomFactor = Math.min(2.5, Math.round((pdfZoomFactor + 0.15) * 100) / 100);
+  renderPdfMaterial(m, { preserveScroll: true });
+};
+$("pdfZoomFit").onclick = () => {
+  const m = currentMaterial();
+  if (!m || m.kind !== "pdf") return;
+  pdfZoomFactor = 1.0;
+  renderPdfMaterial(m, { preserveScroll: true });
+};
+$("pdfCopySelection").addEventListener("mousedown", e => { e.preventDefault(); });
+$("pdfCopySelection").onclick = copySelectedPdfText;
+$("pdfViewer").addEventListener("scroll", () => {
+  if (pdfScrollRaf) return;
+  pdfScrollRaf = requestAnimationFrame(() => {
+    pdfScrollRaf = 0;
+    updatePdfPageIndicator();
+  });
+});
+let pdfResizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(pdfResizeTimer);
+  pdfResizeTimer = setTimeout(() => {
+    const m = currentMaterial();
+    const viewer = $("pdfViewer");
+    if (!m || m.kind !== "pdf" || !viewer || viewer.style.display === "none") return;
+    if (Math.abs(pdfZoomFactor - 1) < 0.01 && Math.abs(viewer.clientWidth - pdfLastViewerWidth) > 28) {
+      renderPdfMaterial(m, { preserveScroll: true });
+    }
+  }, 260);
+});
 const materialsPanelEl = $("materialsPanel");
 materialsPanelEl.addEventListener("dragover", e => { e.preventDefault(); materialsPanelEl.classList.add("dragover"); });
 materialsPanelEl.addEventListener("dragleave", () => materialsPanelEl.classList.remove("dragover"));
@@ -3309,7 +4646,7 @@ document.querySelectorAll("[data-jarvis-preset]").forEach(btn => {
   btn.onclick = () => askJarvis(btn.getAttribute("data-jarvis-preset"));
 });
 renderJarvisRef();
-$("jarvisSettingsBtn").onclick = openKeyModal;
+$("jarvisSettingsBtn").onclick = () => openKeyModal();
 $("keySave").onclick = () => {
   const v = $("apiKeyInput").value.trim();
   if (!v) { $("keyStatus").textContent = "キーを入力してください。"; return; }
@@ -3321,22 +4658,91 @@ $("keyClear").onclick = () => {
   $("apiKeyInput").value = "";
   $("keyStatus").textContent = "キーを消しました。";
 };
+$("gasSave").onclick = () => {
+  const url = $("gasUrlInput").value.trim();
+  const secret = $("gasSecretInput").value.trim();
+  if (!isValidGasUrl(url)) {
+    setGasStatus("GAS URL は https:// で始まる正しいURLを手入力してください。", true);
+    return;
+  }
+  if (!secret) {
+    setGasStatus("共有シークレットを手入力してください。", true);
+    return;
+  }
+  try {
+    localStorage.setItem(BOARD_GAS_URL_STORAGE, url);
+    localStorage.setItem(BOARD_GAS_SECRET_STORAGE, secret);
+  } catch (e) {
+    setGasStatus("保存に失敗しました（ブラウザの保存領域を確認してください）。", true);
+    return;
+  }
+  const extra = url.startsWith("https://script.google.com/") ? "" : "（※通常は https://script.google.com/macros/s/.../exec 形式です）";
+  setGasStatus("保存しました。この端末のブラウザ内にのみ保持されます。" + extra, false);
+  if ($("endLectureModal").classList.contains("open")) {
+    refreshEndModalGasUi(true);
+    updateEndModalPreview();
+  }
+};
+$("gasClear").onclick = () => {
+  try {
+    localStorage.removeItem(BOARD_GAS_URL_STORAGE);
+    localStorage.removeItem(BOARD_GAS_SECRET_STORAGE);
+  } catch (e) {}
+  $("gasUrlInput").value = "";
+  $("gasSecretInput").value = "";
+  setGasStatus("GAS設定（URL・共有シークレット）を消しました。", false);
+  if ($("endLectureModal").classList.contains("open")) {
+    refreshEndModalGasUi(true);
+    updateEndModalPreview();
+  }
+};
 $("keyClose").onclick = closeKeyModal;
+$("keyModal").addEventListener("click", e => {
+  if (e.target === $("keyModal")) closeKeyModal();
+});
+$("endLectureModal").addEventListener("click", e => {
+  if (e.target === $("endLectureModal")) closeEndLectureModal();
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if ($("keyModal").classList.contains("open")) { closeKeyModal(); return; }
+  if ($("endLectureModal").classList.contains("open")) closeEndLectureModal();
+});
+$("endLectureTitleInput").addEventListener("input", updateEndModalPreview);
+$("endSummaryInput").addEventListener("input", updateEndModalPreview);
+$("endOptDownload").addEventListener("change", updateEndConfirmButtonLabel);
+$("endOptGas").addEventListener("change", updateEndConfirmButtonLabel);
+$("endAiSummaryBtn").onclick = generateAiLectureSummary;
+$("endConfirmBtn").onclick = runEndLectureConfirm;
+$("endDownloadJsonBtn").onclick = () => {
+  if (!endModalSource) return;
+  const bundle = buildLectureEndBundle(endModalSource, $("endLectureTitleInput").value, $("endSummaryInput").value);
+  download(bundle.jsonFileName, new Blob([JSON.stringify(bundle.jsonObj, null, 2)], { type: "application/json" }));
+  endSessionDownloaded = true;
+  setEndModalStatus("JSONログ（" + bundle.jsonFileName + "）をダウンロードしました。", "ok");
+};
+$("endGasSettingsBtn").onclick = () => openKeyModal("gas");
+$("endCancelBtn").onclick = closeEndLectureModal;
+$("endResetOnlyBtn").onclick = async () => {
+  if (endActionRunning) return;
+  $("endLectureModal").classList.remove("open");
+  await clearSavedState();
+};
+$("endFinishAndResetBtn").onclick = async () => {
+  if (endActionRunning) return;
+  if (!endSessionDownloaded && !endSessionSent && hasLectureLogContent(endModalSource)) {
+    if (!confirm("ログをまだ保存・送信していませんが、このままリセットして新規講義を始めますか？")) return;
+  }
+  $("endLectureModal").classList.remove("open");
+  await clearSavedState();
+};
 $("jarvisInput").addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") askJarvis();
 });
 $("dlLog").onclick = () => {
-  const jarvisInteractions = state.jarvis.interactions;
-  const log = {
-    startedAt: new Date(state.startTime).toISOString(),
-    durationSec: Math.round((Date.now() - state.startTime) / 1000),
-    transcript: state.sentences,
-    annotationHits: [...state.hits.values()],
-    questions: state.questions || [],
-    jarvisInteractions: jarvisInteractions,
-    unresolvedQuestions: jarvisInteractions.filter(it => it.unresolved).map(it => ({ question: it.question, answer: it.answer, at: it.at }))
-  };
-  download("lecture-log.json", new Blob([JSON.stringify(log, null, 2)], { type: "application/json" }));
+  const src = getActiveLogSource();
+  const bundle = buildLectureEndBundle(src, inferDefaultLectureTitle(src), buildLocalTranscriptSummary(src));
+  download("lecture-log.json", new Blob([JSON.stringify(bundle.jsonObj, null, 2)], { type: "application/json" }));
 };
 $("dlAudio").onclick = () => {
   if (state.audioChunks.length) download("lecture-audio.webm", new Blob(state.audioChunks, { type: "audio/webm" }));
