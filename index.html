@@ -1080,6 +1080,7 @@
     display: none;
     margin-top: 8px;
     flex: 1;
+    min-width: 0;
     min-height: 0;
   }
   #materialViewer.open {
@@ -1167,6 +1168,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+    min-width: 100%;
+    width: max-content;
     gap: 14px;
     user-select: text;
     -webkit-user-select: text;
@@ -4269,6 +4272,35 @@ function updatePdfZoomLabel() {
   fitBtn.textContent = Math.abs(pdfZoomFactor - 1) < 0.01 ? "幅合わせ" : Math.round(pdfZoomFactor * 100) + "%";
 }
 
+function getPdfViewerMetrics(viewer) {
+  const cs = window.getComputedStyle ? window.getComputedStyle(viewer) : null;
+  const padX = cs ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) : 20;
+  const borderX = cs ? (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0) : 0;
+  const rectW = viewer.getBoundingClientRect ? Math.floor(viewer.getBoundingClientRect().width) : 0;
+  const offsetW = viewer.offsetWidth || rectW || 0;
+  const clientW = viewer.clientWidth || rectW || 0;
+  let boxWidth = offsetW || clientW;
+  if (!boxWidth) {
+    boxWidth = ($("materialViewer") && $("materialViewer").clientWidth)
+      || ($("materialsPanel") && $("materialsPanel").clientWidth)
+      || Math.max(240, (window.innerWidth || 640) - 36);
+  }
+  // ページ追加後に縦スクロールバーが出現しても左右が切れない幅を確保する
+  const innerFromBox = boxWidth - borderX - padX - 18;
+  const innerFromClient = clientW ? (clientW - padX - 2) : innerFromBox;
+  const availW = Math.max(80, Math.floor(Math.min(innerFromBox, innerFromClient)));
+  return { boxWidth, availW };
+}
+
+function calcPdfFitScale(availW, pageWidth) {
+  const w = pageWidth > 0 ? pageWidth : 600;
+  return Math.min(4.0, Math.max(0.02, availW / w));
+}
+
+function calcPdfTargetScale(fitScale, zoomFactor) {
+  return Math.min(Math.max(4.0, fitScale * 2.5), Math.max(0.02, fitScale * zoomFactor));
+}
+
 async function renderPdfMaterial(material, opts) {
   const preserveScroll = !!(opts && opts.preserveScroll);
   const viewer = $("pdfViewer");
@@ -4289,13 +4321,16 @@ async function renderPdfMaterial(material, opts) {
     if (token !== pdfRenderToken) return;
     const page1 = await pdf.getPage(1);
     if (token !== pdfRenderToken) return;
-    if (!viewer.clientWidth) await new Promise(r => requestAnimationFrame(r));
-    if (token !== pdfRenderToken) return;
-    pdfLastViewerWidth = viewer.clientWidth || 640;
+    for (let waitFrame = 0; waitFrame < 2 && !viewer.clientWidth; waitFrame++) {
+      await new Promise(r => requestAnimationFrame(r));
+      if (token !== pdfRenderToken) return;
+    }
+    const metrics = getPdfViewerMetrics(viewer);
+    pdfLastViewerWidth = metrics.boxWidth;
+    const availW = metrics.availW;
     const baseVp = page1.getViewport({ scale: 1 });
-    const availW = Math.max(260, pdfLastViewerWidth - 28);
-    const fitScale = Math.min(2.2, Math.max(0.45, availW / baseVp.width));
-    const targetScale = Math.min(3.0, Math.max(0.4, fitScale * pdfZoomFactor));
+    const fitScale = calcPdfFitScale(availW, baseVp.width);
+    const targetScale = calcPdfTargetScale(fitScale, pdfZoomFactor);
     const estW = Math.floor(baseVp.width * targetScale);
     const estH = Math.floor(baseVp.height * targetScale);
     pdfTotalPages = pdf.numPages;
@@ -4328,6 +4363,7 @@ async function renderPdfMaterial(material, opts) {
     }
     pagesEl.appendChild(frag);
     viewer.scrollTop = preserveScroll ? Math.round(prevRatio * viewer.scrollHeight) : 0;
+    if (!preserveScroll || Math.abs(pdfZoomFactor - 1) < 0.01) viewer.scrollLeft = 0;
 
     const renderPage = async (slot) => {
       if (token !== pdfRenderToken || slot.dataset.rendered === "1" || slot.dataset.rendering === "1") return;
@@ -4336,7 +4372,10 @@ async function renderPdfMaterial(material, opts) {
       try {
         const page = await pdf.getPage(pageNum);
         if (token !== pdfRenderToken) return;
-        const viewport = page.getViewport({ scale: targetScale });
+        const pageBaseVp = page.getViewport({ scale: 1 });
+        const pageFitScale = calcPdfFitScale(availW, pageBaseVp.width);
+        const pageScale = calcPdfTargetScale(pageFitScale, pdfZoomFactor);
+        const viewport = page.getViewport({ scale: pageScale });
         const cssW = Math.floor(viewport.width);
         const cssH = Math.floor(viewport.height);
         const outputScale = Math.min(window.devicePixelRatio || 1, 2);
@@ -4597,17 +4636,22 @@ $("pdfViewer").addEventListener("scroll", () => {
   });
 });
 let pdfResizeTimer = null;
-window.addEventListener("resize", () => {
+function schedulePdfRefitOnResize() {
   clearTimeout(pdfResizeTimer);
   pdfResizeTimer = setTimeout(() => {
     const m = currentMaterial();
     const viewer = $("pdfViewer");
-    if (!m || m.kind !== "pdf" || !viewer || viewer.style.display === "none") return;
-    if (Math.abs(pdfZoomFactor - 1) < 0.01 && Math.abs(viewer.clientWidth - pdfLastViewerWidth) > 28) {
+    if (!m || m.kind !== "pdf" || !viewer || viewer.style.display === "none" || !pdfTotalPages) return;
+    const w = viewer.offsetWidth || viewer.clientWidth;
+    if (Math.abs(pdfZoomFactor - 1) < 0.01 && w > 0 && Math.abs(w - pdfLastViewerWidth) > 4) {
       renderPdfMaterial(m, { preserveScroll: true });
     }
-  }, 260);
-});
+  }, 180);
+}
+window.addEventListener("resize", schedulePdfRefitOnResize);
+if (typeof ResizeObserver !== "undefined") {
+  new ResizeObserver(schedulePdfRefitOnResize).observe($("pdfViewer"));
+}
 const materialsPanelEl = $("materialsPanel");
 materialsPanelEl.addEventListener("dragover", e => { e.preventDefault(); materialsPanelEl.classList.add("dragover"); });
 materialsPanelEl.addEventListener("dragleave", () => materialsPanelEl.classList.remove("dragover"));
